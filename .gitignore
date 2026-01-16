@@ -1,0 +1,15 @@
+# CMake directory
+build/
+cmake-build-debug/
+.idea/
+
+# Visual Studio files and folder
+.vs/
+**.sln
+**.vcxproj
+**.vcxproj.filters
+**.vcxproj.user
+**.csproj
+**.nsight-gfxproj
+**.DotSettings
+**.user
