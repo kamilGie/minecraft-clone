@@ -27,6 +27,7 @@ target_link_libraries(App Core)
 
 target_include_directories(App PRIVATE Source)
 
+target_compile_definitions(App PUBLIC RESOURCES_PATH="${CMAKE_CURRENT_SOURCE_DIR}/resources/")
 # Set working directory for VS debugger
 set_target_properties(App PROPERTIES
     VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}/App"

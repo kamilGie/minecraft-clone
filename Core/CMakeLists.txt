@@ -5,6 +5,10 @@
 set(SOURCES
 vendor/stb/stb_image.h
 vendor/stb/stb_image.cpp
+vendor/stb/stb_truetype.h
+vendor/stb/stb_truetype.cpp
+vendor/raudio/raudio.h
+vendor/raudio/raudio.c
 Source/Core/Application.h
 Source/Core/Application.cpp
 Source/Core/Window.h
@@ -39,3 +43,4 @@ target_link_libraries(Core glm)
 target_link_libraries(Core imgui)
 
 target_include_directories(Core PUBLIC "Source" "vendor/stb")
+target_include_directories(Core PUBLIC "Source" "vendor/raudio")
