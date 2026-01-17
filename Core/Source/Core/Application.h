@@ -9,9 +9,6 @@
 #include <string>
 #include <memory>
 #include <vector>
-#include <raudio.h>
-#include <set>
-#include <functional>
 
 namespace Core {
 

@@ -34,7 +34,7 @@ namespace Core {
 			return std::format("KeyPressedEvent: {} (repeat={})", m_KeyCode, m_IsRepeat);
 		}
 
-		EVENT_CLASS_TYPE(KeyPressed)
+		EVENT_CLASS_TYPE(KeyPressedEvent)
 	private:
 		bool m_IsRepeat;
 	};
@@ -50,7 +50,7 @@ namespace Core {
 			return std::format("KeyReleasedEvent: {}", m_KeyCode);
 		}
 
-		EVENT_CLASS_TYPE(KeyReleased)
+		EVENT_CLASS_TYPE(KeyPressedEvent)
 	};
 
 	//
@@ -71,7 +71,7 @@ namespace Core {
 			return std::format("MouseMovedEvent: {}, {}", m_MouseX, m_MouseY);
 		}
 
-		EVENT_CLASS_TYPE(MouseMoved)
+		EVENT_CLASS_TYPE(MouseMovedEvent)
 	private:
 		double m_MouseX, m_MouseY;
 	};
@@ -90,7 +90,7 @@ namespace Core {
 			return std::format("MouseScrolledEvent: {}, {}", m_XOffset, m_YOffset);
 		}
 
-		EVENT_CLASS_TYPE(MouseScrolled)
+		EVENT_CLASS_TYPE(MouseScrolledEvent)
 	private:
 		double m_XOffset, m_YOffset;
 	};
@@ -117,7 +117,7 @@ namespace Core {
 			return std::format("MouseButtonPressedEvent: {}", m_Button);
 		}
 
-		EVENT_CLASS_TYPE(MouseButtonPressed)
+		EVENT_CLASS_TYPE(MouseButtonPressedEvent)
 	};
 
 	class MouseButtonReleasedEvent : public MouseButtonEvent
@@ -131,7 +131,7 @@ namespace Core {
 			return std::format("MouseButtonReleasedEvent: {}", m_Button);
 		}
 
-		EVENT_CLASS_TYPE(MouseButtonReleased)
+		EVENT_CLASS_TYPE(MouseButtonReleasedEvent)
 	};
 
 	

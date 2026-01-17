@@ -5,7 +5,6 @@
 
 int main()
 {
-
 	Core::ApplicationSpecification appSpec;
 	appSpec.Name = "Architecture";
 	appSpec.WindowSpec.Width = 1920;

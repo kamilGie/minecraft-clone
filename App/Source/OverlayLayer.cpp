@@ -148,7 +148,7 @@ bool OverlayLayer::OnMouseButtonPressed(Core::MouseButtonPressedEvent& event)
 	else
 	{
 		auto appLayer = Core::Application::Get().GetLayer<AppLayer>();
-		//appLayer->TransitionTo<VoidLayer>();
+		appLayer->TransitionTo<VoidLayer>();
 	}
 
 	return true;

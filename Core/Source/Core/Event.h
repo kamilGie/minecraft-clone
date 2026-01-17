@@ -1,54 +1,61 @@
 #pragma once
 
 #include <string>
-#include <functional>
+#include <concepts>
 
 namespace Core {
+    class EventTypeCounter {
+    public:
+        static int GetNextId() {
+            static int counter = 0;
+            return counter++;
+        }
+    };
 
-	enum class EventType
-	{
-		None = 0,
-		WindowClose, WindowResize,
-		KeyPressed, KeyReleased,
-		MouseButtonPressed, MouseButtonReleased, MouseMoved, MouseScrolled,
-	};
+    template<typename>
+    int GetEventStaticId() {
+        static int id = EventTypeCounter::GetNextId();
+        return id;
+    }
+
+#define EVENT_CLASS_TYPE(type)  virtual int GetTypeId() const override { return Core::GetEventStaticId<type>(); } \
+                                static int GetStaticId() { return Core::GetEventStaticId<type>(); } \
+                                virtual const char* GetName() const override { return #type; }
 
 
-#define EVENT_CLASS_TYPE(type) static EventType GetStaticType() { return EventType::type; }\
-								virtual EventType GetEventType() const override { return GetStaticType(); }\
-								virtual const char* GetName() const override { return #type; }
+    class Event {
+    public:
+        bool Handled = false;
 
-	class Event
-	{
-	public:
-		bool Handled = false;
+        virtual ~Event() = default;
 
-		virtual ~Event() {}
-		virtual EventType GetEventType() const = 0;
-		virtual const char* GetName() const = 0;
-		virtual std::string ToString() const { return GetName(); }
-	};
+        [[nodiscard]] virtual int GetTypeId() const = 0;
 
-	class EventDispatcher
-	{
-		template<typename T>
-		using EventFn = std::function<bool(T&)>;
-	public:
-		EventDispatcher(Event& event)
-			: m_Event(event) { }
+        [[nodiscard]] virtual const char *GetName() const = 0;
 
-		template<typename T>
-		bool Dispatch(EventFn<T> func)
-		{
-			if (m_Event.GetEventType() == T::GetStaticType() && !m_Event.Handled)
-			{
-				m_Event.Handled = func(*(T*)&m_Event);
-				return true;
-			}
-			return false;
-		}
-	private:
-		Event& m_Event;
-	};
+        [[nodiscard]] virtual std::string ToString() const { return GetName(); }
+    };
 
+
+    template<typename T>
+    concept IsEvent = std::derived_from<T, Event>;
+
+    class EventDispatcher {
+    public:
+        EventDispatcher(Event &event)
+            : m_Event(event) {
+        }
+
+        template<IsEvent T, typename Func>
+        bool Dispatch(Func &&func) {
+            if (m_Event.GetTypeId() == T::GetStaticId() && !m_Event.Handled) {
+                m_Event.Handled = func(static_cast<T &>(m_Event));
+                return true;
+            }
+            return false;
+        }
+
+    private:
+        Event &m_Event;
+    };
 }

@@ -11,7 +11,7 @@ namespace Core {
 	public:
 		WindowClosedEvent() {}
 
-		EVENT_CLASS_TYPE(WindowClose)
+		EVENT_CLASS_TYPE(WindowClosedEvent)
 	};
 
 	class WindowResizeEvent : public Event
@@ -28,7 +28,7 @@ namespace Core {
 			return std::format("WindowResizeEvent: {}, {}", m_Width, m_Height);
 		}
 
-		EVENT_CLASS_TYPE(WindowResize)
+		EVENT_CLASS_TYPE(WindowResizeEvent)
 	private:
 		uint32_t m_Width, m_Height;
 	};
