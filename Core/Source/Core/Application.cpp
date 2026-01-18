@@ -10,106 +10,101 @@
 #include <iostream>
 #include <ranges>
 
+#include "imgui.h"
+
 namespace Core {
+    static Application *s_Application = nullptr;
 
-	static Application* s_Application = nullptr;
+    static void GLFWErrorCallback(int error, const char *description) {
+        std::cerr << "[GLFW Error]: " << description << std::endl;
+    }
 
-	static void GLFWErrorCallback(int error, const char* description)
-	{
-		std::cerr << "[GLFW Error]: " << description << std::endl;
-	}
+    Application::Application(const ApplicationSpecification &specification)
+        : m_Specification(specification) {
+        s_Application = this;
 
-	Application::Application(const ApplicationSpecification& specification)
-		: m_Specification(specification)
-	{
-		s_Application = this;
+        glfwSetErrorCallback(GLFWErrorCallback);
+        glfwInit();
 
-		glfwSetErrorCallback(GLFWErrorCallback);
-		glfwInit();
+        // Set window title to app name if empty
+        if (m_Specification.WindowSpec.Title.empty())
+            m_Specification.WindowSpec.Title = m_Specification.Name;
 
-		// Set window title to app name if empty
-		if (m_Specification.WindowSpec.Title.empty())
-			m_Specification.WindowSpec.Title = m_Specification.Name;
+        m_Specification.WindowSpec.EventCallback = [this](Event &event) { RaiseEvent(event); };
 
-		m_Specification.WindowSpec.EventCallback = [this](Event& event) { RaiseEvent(event); };
+        m_Window = std::make_shared<Window>(m_Specification.WindowSpec);
+        m_Window->Create();
+        m_LayerStack.PushOverlay<ImGuiLayer>();
+        m_ImGuiLayer = m_LayerStack.GetLayer<ImGuiLayer>();
 
-		m_Window = std::make_shared<Window>(m_Specification.WindowSpec);
-		m_Window->Create();
+        Renderer::Utils::InitOpenGLDebugMessageCallback();
+    }
 
-		Renderer::Utils::InitOpenGLDebugMessageCallback();
-	}
+    Application::~Application() {
+        m_Window->Destroy();
+        m_LayerStack.clear();
+        glfwTerminate();
 
-	Application::~Application()
-	{
-		m_Window->Destroy();
+        s_Application = nullptr;
+    }
 
-		glfwTerminate();
+    void Application::Run() {
+        m_Running = true;
 
-		s_Application = nullptr;
-	}
+        float lastTime = GetTime();
 
-	void Application::Run()
-	{
-		m_Running = true;
+        // Main Application loop
+        while (m_Running) {
+            glfwPollEvents();
 
-		float lastTime = GetTime();
+            if (m_Window->ShouldClose()) {
+                Stop();
+                break;
+            }
 
-		// Main Application loop
-		while (m_Running)
-		{
-			glfwPollEvents();
+            float currentTime = GetTime();
+            float timestep = glm::clamp(currentTime - lastTime, 0.001f, 0.1f);
+            lastTime = currentTime;
 
-			if (m_Window->ShouldClose())
-			{
-				Stop();
-				break;
-			}
+            // Main layer update here
+            for (const std::unique_ptr<Layer> &layer: m_LayerStack)
+                layer->OnUpdate(timestep);
 
-			float currentTime = GetTime();
-			float timestep = glm::clamp(currentTime - lastTime, 0.001f, 0.1f);
-			lastTime = currentTime;
+            // NOTE: rendering can be done elsewhere (eg. render thread)
+            for (const std::unique_ptr<Layer> &layer: m_LayerStack)
+                layer->OnRender();
 
-			// Main layer update here
-			for (const std::unique_ptr<Layer>& layer : m_LayerStack)
-				layer->OnUpdate(timestep);
+            m_ImGuiLayer->Begin();
+            for (const std::unique_ptr<Layer> &layer: m_LayerStack)
+                layer->OnImGuiRender();
+            m_ImGuiLayer->End();
 
-			// NOTE: rendering can be done elsewhere (eg. render thread)
-			for (const std::unique_ptr<Layer>& layer : m_LayerStack)
-				layer->OnRender();
+            m_Window->Update();
+        }
+    }
 
-			m_Window->Update();
-		}
-	}
+    void Application::Stop() {
+        m_Running = false;
+    }
 
-	void Application::Stop()
-	{
-		m_Running = false;
-	}
+    void Application::RaiseEvent(Event &event) {
+        for (auto &layer: std::views::reverse(m_LayerStack)) {
+            layer->OnEvent(event);
+            if (event.Handled)
+                break;
+        }
+    }
 
-	void Application::RaiseEvent(Event& event)
-	{
-		for (auto& layer : std::views::reverse(m_LayerStack))
-		{
-			layer->OnEvent(event);
-			if (event.Handled)
-				break;
-		}
-	}
+    glm::vec2 Application::GetFramebufferSize() const {
+        return m_Window->GetFramebufferSize();
+    }
 
-	glm::vec2 Application::GetFramebufferSize() const
-	{
-		return m_Window->GetFramebufferSize();
-	}
+    Application &Application::Get() {
+        assert(s_Application);
+        return *s_Application;
+    }
 
-	Application& Application::Get()
-	{
-		assert(s_Application);
-		return *s_Application;
-	}
-
-	float Application::GetTime()
-	{
-		return (float)glfwGetTime();
-	}
-
+    float Application::GetTime() {
+        return (float) glfwGetTime();
+    }
 }

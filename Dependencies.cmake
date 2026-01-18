@@ -60,8 +60,8 @@ find_package(imgui 1.92.5 QUIET)
 if (NOT imgui_FOUND)
     FetchContent_Declare(
         imgui
-        DOWNLOAD_EXTRACT_TIMESTAMP OFF
-        URL https://github.com/ocornut/imgui/archive/refs/tags/v1.92.5.zip
+        GIT_REPOSITORY https://github.com/ocornut/imgui
+        GIT_TAG        docking  # <--- ZMIEŃ TO (było pewnie master lub v1.xx)
     )
     FetchContent_MakeAvailable(imgui)
     FetchContent_GetProperties(imgui SOURCE_DIR IMGUI_SOURCE_DIR)

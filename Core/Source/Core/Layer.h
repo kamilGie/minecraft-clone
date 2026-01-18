@@ -15,6 +15,7 @@ namespace Core {
 
 		virtual void OnUpdate(float ts) {}
 		virtual void OnRender() {}
+		virtual void OnImGuiRender() {}
 
 		template<std::derived_from<Layer> T, typename... Args>
 		void TransitionTo(Args&&... args)

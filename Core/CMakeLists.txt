@@ -26,7 +26,11 @@ Source/Core/Renderer/GLUtils.h
 Source/Core/Renderer/GLUtils.cpp
 )
 
-add_library(Core STATIC)
+add_library(Core STATIC
+        Source/Core/LayerStack.cpp
+        Source/Core/LayerStack.h
+        Source/Core/ImguiLayer.cpp
+        Source/Core/ImguiLayer.h)
 
 target_sources(Core PRIVATE ${SOURCES})
 
