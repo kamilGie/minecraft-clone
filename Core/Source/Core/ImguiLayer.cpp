@@ -5,6 +5,7 @@
 #include <GLFW/glfw3.h>
 
 #include "Application.h"
+#include "InputEvents.h"
 
 Core::ImGuiLayer::ImGuiLayer() {
     IMGUI_CHECKVERSION();
@@ -36,6 +37,18 @@ void Core::ImGuiLayer::OnRender() {
 }
 
 void Core::ImGuiLayer::OnImGuiRender() {
+}
+
+void Core::ImGuiLayer::OnEvent(Event &event) {
+    const ImGuiIO &io = ImGui::GetIO();
+    EventDispatcher dispatcher(event);
+
+    dispatcher.Dispatch<MouseButtonPressedEvent>([&io](auto &) { return io.WantCaptureMouse; });
+    dispatcher.Dispatch<MouseButtonReleasedEvent>([&io](auto &) { return io.WantCaptureMouse; });
+    dispatcher.Dispatch<MouseScrolledEvent>([&io](auto &) { return io.WantCaptureMouse; });
+
+    dispatcher.Dispatch<KeyPressedEvent>([&io](auto &) { return io.WantCaptureKeyboard; });
+    dispatcher.Dispatch<KeyReleasedEvent>([&io](auto &) { return io.WantCaptureKeyboard; });
 }
 
 void Core::ImGuiLayer::Begin() {

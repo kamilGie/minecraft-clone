@@ -11,6 +11,7 @@ namespace Core{
         void OnUpdate(float ts) override;
         void OnRender() override;
         void OnImGuiRender() override;
+        void OnEvent(Event& event) override;
 
         void Begin();
         void End();
