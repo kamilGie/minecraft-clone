@@ -1,188 +1,217 @@
 #include "Shader.h"
-
-#include <iostream>
+#include <string>
 #include <fstream>
+#include <iostream>
 
-#include <glad/gl.h>
+//this allocates memory!
+char *readEntireFile(const char *source) {
+    std::ifstream file;
+    file.open(source);
 
-namespace Renderer {
+    if (!file.is_open()) {
+        std::cout << "Error openning file: " << source << "\n";
+        return nullptr;
+    }
 
-	static std::string ReadTextFile(const std::filesystem::path& path)
-	{
-		std::ifstream file(path);
+    GLint size = 0;
+    file.seekg(0, file.end);
+    size = file.tellg();
+    file.seekg(0, file.beg);
 
-		if (!file.is_open())
-		{
-			std::cerr << "Failed to open file: " << path.string() << std::endl;
-			return {};
-		}
+    char *fileContent = new char[size + 1]{};
 
-		std::ostringstream contentStream;
-		contentStream << file.rdbuf();
-		return contentStream.str();
-	}
+    file.read(fileContent, size);
 
-	uint32_t CreateComputeShader(const std::filesystem::path& path)
-	{
-		std::string shaderSource = ReadTextFile(path);
+    file.close();
 
-		GLuint shaderHandle = glCreateShader(GL_COMPUTE_SHADER);
+    return fileContent;
+}
 
-		const GLchar* source = (const GLchar*)shaderSource.c_str();
-		glShaderSource(shaderHandle, 1, &source, 0);
+bool Shader::loadShaderProgramFromFile(const char *vertexShaderPath,
+                                       const char *fragmentShaderPath) {
+    char *vertexData = readEntireFile(vertexShaderPath);
+    char *fragmentData = readEntireFile(fragmentShaderPath);
 
-		glCompileShader(shaderHandle);
 
-		GLint isCompiled = 0;
-		glGetShaderiv(shaderHandle, GL_COMPILE_STATUS, &isCompiled);
-		if (isCompiled == GL_FALSE)
-		{
-			GLint maxLength = 0;
-			glGetShaderiv(shaderHandle, GL_INFO_LOG_LENGTH, &maxLength);
+    if (vertexData == nullptr || fragmentData == nullptr) {
+        delete[] vertexData;
+        delete[] fragmentData;
 
-			std::vector<GLchar> infoLog(maxLength);
-			glGetShaderInfoLog(shaderHandle, maxLength, &maxLength, &infoLog[0]);
+        return 0;
+    }
 
-			std::cerr << infoLog.data() << std::endl;
+    bool rez = loadShaderProgramFromData(vertexData, fragmentData);
 
-			glDeleteShader(shaderHandle);
-			return -1;
-		}
 
-		GLuint program = glCreateProgram();
-		glAttachShader(program, shaderHandle);
-		glLinkProgram(program);
+    delete[] vertexData;
+    delete[] fragmentData;
 
-		GLint isLinked = 0;
-		glGetProgramiv(program, GL_LINK_STATUS, (int*)&isLinked);
-		if (isLinked == GL_FALSE)
-		{
-			GLint maxLength = 0;
-			glGetProgramiv(program, GL_INFO_LOG_LENGTH, &maxLength);
+    return rez;
+}
 
-			std::vector<GLchar> infoLog(maxLength);
-			glGetProgramInfoLog(program, maxLength, &maxLength, &infoLog[0]);
 
-			std::cerr << infoLog.data() << std::endl;
+GLint createShaderFromData(const char *data, GLenum shaderType) {
+    GLuint shaderId = glCreateShader(shaderType);
+    glShaderSource(shaderId, 1, &data, nullptr);
+    glCompileShader(shaderId);
 
-			glDeleteProgram(program);
-			glDeleteShader(shaderHandle);
+    GLint rezult = 0;
+    glGetShaderiv(shaderId, GL_COMPILE_STATUS, &rezult);
 
-			return -1;
-		}
+    if (!rezult) {
+        char *message = 0;
+        int l = 0;
 
-		glDetachShader(program, shaderHandle);
-		return program;
-	}
+        glGetShaderiv(shaderId, GL_INFO_LOG_LENGTH, &l);
 
-	uint32_t ReloadComputeShader(uint32_t shaderHandle, const std::filesystem::path& path)
-	{
-		uint32_t newShaderHandle = CreateComputeShader(path);
+        if (l) {
+            message = new char[l];
 
-		// Return old shader if compilation failed
-		if (newShaderHandle == -1)
-			return shaderHandle;
+            glGetShaderInfoLog(shaderId, l, &l, message);
 
-		glDeleteProgram(shaderHandle);
-		return newShaderHandle;
-	}
+            message[l - 1] = 0;
 
-	uint32_t CreateGraphicsShader(const std::filesystem::path& vertexPath, const std::filesystem::path& fragmentPath)
-	{
-		std::string vertexShaderSource = ReadTextFile(vertexPath);
-		std::string fragmentShaderSource = ReadTextFile(fragmentPath);
+            std::cout << data << ":\n" << message << "\n";
 
-		// Vertex shader
+            delete[] message;
+        } else {
+            std::cout << data << ":\n" << "unknown error" << "\n";
+        }
 
-		GLuint vertexShaderHandle = glCreateShader(GL_VERTEX_SHADER);
+        glDeleteShader(shaderId);
 
-		const GLchar* source = (const GLchar*)vertexShaderSource.c_str();
-		glShaderSource(vertexShaderHandle, 1, &source, 0);
+        shaderId = 0;
+        return shaderId;
+    }
 
-		glCompileShader(vertexShaderHandle);
+    return shaderId;
+}
 
-		GLint isCompiled = 0;
-		glGetShaderiv(vertexShaderHandle, GL_COMPILE_STATUS, &isCompiled);
-		if (isCompiled == GL_FALSE)
-		{
-			GLint maxLength = 0;
-			glGetShaderiv(vertexShaderHandle, GL_INFO_LOG_LENGTH, &maxLength);
 
-			std::vector<GLchar> infoLog(maxLength);
-			glGetShaderInfoLog(vertexShaderHandle, maxLength, &maxLength, &infoLog[0]);
+bool Shader::loadShaderProgramFromData(const char *vertexShaderData,
+                                       const char *fragmentShaderData) {
+    auto vertexId = createShaderFromData(vertexShaderData, GL_VERTEX_SHADER);
 
-			std::cerr << infoLog.data() << std::endl;
+    if (vertexId == 0) { return 0; }
 
-			glDeleteShader(vertexShaderHandle);
-			return -1;
-		}
+    auto fragmentId = createShaderFromData(fragmentShaderData, GL_FRAGMENT_SHADER);
 
-		// Fragment shader
+    if (fragmentId == 0) {
+        glDeleteShader(vertexId);
+        return 0;
+    }
 
-		GLuint fragmentShaderHandle = glCreateShader(GL_FRAGMENT_SHADER);
+    id = glCreateProgram();
 
-		source = (const GLchar*)fragmentShaderSource.c_str();
-		glShaderSource(fragmentShaderHandle, 1, &source, 0);
+    glAttachShader(id, vertexId);
+    glAttachShader(id, fragmentId);
 
-		glCompileShader(fragmentShaderHandle);
+    glLinkProgram(id);
 
-		isCompiled = 0;
-		glGetShaderiv(fragmentShaderHandle, GL_COMPILE_STATUS, &isCompiled);
-		if (isCompiled == GL_FALSE)
-		{
-			GLint maxLength = 0;
-			glGetShaderiv(fragmentShaderHandle, GL_INFO_LOG_LENGTH, &maxLength);
+    glDeleteShader(vertexId);
+    glDeleteShader(fragmentId);
 
-			std::vector<GLchar> infoLog(maxLength);
-			glGetShaderInfoLog(fragmentShaderHandle, maxLength, &maxLength, &infoLog[0]);
+    GLint info = 0;
+    glGetProgramiv(id, GL_LINK_STATUS, &info);
 
-			std::cerr << infoLog.data() << std::endl;
+    if (info != GL_TRUE) {
+        char *message = 0;
+        int l = 0;
 
-			glDeleteShader(fragmentShaderHandle);
-			return -1;
-		}
+        glGetProgramiv(id, GL_INFO_LOG_LENGTH, &l);
 
-		// Program linking
+        message = new char[l];
 
-		GLuint program = glCreateProgram();
-		glAttachShader(program, vertexShaderHandle);
-		glAttachShader(program, fragmentShaderHandle);
-		glLinkProgram(program);
+        glGetProgramInfoLog(id, l, &l, message);
 
-		GLint isLinked = 0;
-		glGetProgramiv(program, GL_LINK_STATUS, (int*)&isLinked);
-		if (isLinked == GL_FALSE)
-		{
-			GLint maxLength = 0;
-			glGetProgramiv(program, GL_INFO_LOG_LENGTH, &maxLength);
+        message[l - 1] = 0;
 
-			std::vector<GLchar> infoLog(maxLength);
-			glGetProgramInfoLog(program, maxLength, &maxLength, &infoLog[0]);
+        std::cout << "Link error: " << message << "\n";
 
-			std::cerr << infoLog.data() << std::endl;
+        delete[] message;
 
-			glDeleteProgram(program);
-			glDeleteShader(vertexShaderHandle);
-			glDeleteShader(fragmentShaderHandle);
+        glDeleteProgram(id);
+        id = 0;
+        return 0;
+    }
 
-			return -1;
-		}
+    glValidateProgram(id);
 
-		glDetachShader(program, vertexShaderHandle);
-		glDetachShader(program, fragmentShaderHandle);
-		return program;
-	}
+    return true;
+}
 
-	uint32_t ReloadGraphicsShader(uint32_t shaderHandle, const std::filesystem::path& vertexPath, const std::filesystem::path& fragmentPath)
-	{
-		uint32_t newShaderHandle = CreateGraphicsShader(vertexPath, fragmentPath);
+void Shader::Bind() const {
+    glUseProgram(id);
+}
 
-		// Return old shader if compilation failed
-		if (newShaderHandle == -1)
-			return shaderHandle;
+void Shader::clear() {
+    glDeleteProgram(id);
 
-		glDeleteProgram(shaderHandle);
-		return newShaderHandle;
-	}
+    *this = {};
+}
 
+void Shader::SetUniformLocation(const char *name, float value) {
+    if (cache.find(name) == cache.end()) {
+        GLint rez = glGetUniformLocation(id, name);
+
+        if (rez == -1) {
+            std::cout << "Uniform location not found: " << name << "\n";
+            return;
+        }
+        cache[name] = rez;
+    }
+    glUniform1f(cache[name], value);
+}
+
+void Shader::SetUniformLocationi(const char *name, int value) {
+    if (cache.find(name) == cache.end()) {
+        GLint rez = glGetUniformLocation(id, name);
+
+        if (rez == -1) {
+            std::cout << "Uniform location not found: " << name << "\n";
+            return;
+        }
+        cache[name] = rez;
+    }
+    glUniform1i(cache[name], value);
+}
+
+void Shader::SetUniformLocationarray(const char *name, int *value) {
+    if (cache.find(name) == cache.end()) {
+        GLint rez = glGetUniformLocation(id, name);
+
+        if (rez == -1) {
+            std::cout << "Uniform location not found: " << name << "\n";
+            return;
+        }
+        cache[name] = rez;
+    }
+
+    glUniform1iv(cache[name], 2, value);
+}
+
+void Shader::SetUniformLocationFloat3(const char *name, float value1,float value2,float value3) {
+    if (cache.find(name) == cache.end()) {
+        GLint rez = glGetUniformLocation(id, name);
+
+        if (rez == -1) {
+            std::cout << "Uniform location not found: " << name << "\n";
+            return;
+        }
+        cache[name] = rez;
+    }
+    glUniform3f(cache[name], value1,value2,value3);
+}
+
+void Shader::SetUniformLocationMat4(const char *name,const glm::mat4& value) {
+    if (cache.find(name) == cache.end()) {
+        GLint rez = glGetUniformLocation(id, name);
+
+        if (rez == -1) {
+            std::cout << "Uniform location not found: " << name << "\n";
+            return;
+        }
+        cache[name] = rez;
+    }
+    glUniformMatrix4fv(cache[name],1,GL_FALSE, &value[0][0]);
 }

@@ -11,6 +11,7 @@
 #include <ranges>
 
 #include "imgui.h"
+#include "Renderer/Renderer.h"
 
 namespace Core {
     static Application *s_Application = nullptr;
@@ -34,6 +35,7 @@ namespace Core {
 
         m_Window = std::make_shared<Window>(m_Specification.WindowSpec);
         m_Window->Create();
+        Renderer::Init();
         m_LayerStack.PushOverlay<ImGuiLayer>();
         m_ImGuiLayer = m_LayerStack.GetLayer<ImGuiLayer>();
 

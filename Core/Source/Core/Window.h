@@ -14,8 +14,8 @@ namespace Core {
 	struct WindowSpecification
 	{
 		std::string Title;
-		uint32_t Width = 1280;
-		uint32_t Height = 720;
+		uint32_t Width = 1920;
+		uint32_t Height = 1080;
 		bool IsResizeable = true;
 		bool VSync = true;
 
