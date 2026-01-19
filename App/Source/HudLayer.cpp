@@ -152,6 +152,6 @@ namespace Mc {
         if (key >= GLFW_KEY_1 && key <= GLFW_KEY_9) {
             m_pickedItem = key - GLFW_KEY_1;
         }
-        return true;
+        return false;
     }
 }

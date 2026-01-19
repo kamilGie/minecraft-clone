@@ -1,6 +1,7 @@
 #include "GameLayer.h"
 #define GLM_ENABLE_EXPERIMENTAL
 #include <filesystem>
+#include <iostream>
 #include <ostream>
 #include "imgui.h"
 #include "GameDefines.h"
@@ -12,6 +13,7 @@
 #include <glm/gtx/vector_angle.hpp>
 
 #include "Core/Application.h"
+#include "Core/InputEvents.h"
 
 namespace Mc {
     std::vector vertices = {
@@ -247,7 +249,90 @@ namespace Mc {
     }
 
     void old3d::OnEvent(Core::Event &event) {
-        Layer::OnEvent(event);
+        if (m_gameMode == GameModes::spectator) {
+            OnEventSpectator(event);
+        } else if (m_gameMode == GameModes::creative) {
+            OnEventCreative(event);
+        } else if (m_gameMode == GameModes::survival) {
+            OnEventCreative(event);
+        }
+    }
+
+    void old3d::OnEventSurvival(Core::Event &event) {
+    }
+
+    void old3d::OnEventSpectator(Core::Event &event) {
+    }
+
+    void old3d::OnEventCreative(Core::Event &event) {
+        Core::EventDispatcher dispatcher(event);
+        dispatcher.Dispatch<Core::MouseMovedEvent>([this](Core::MouseMovedEvent &e) { return OnMouseMovedEvent(e); });
+        dispatcher.Dispatch<Core::KeyPressedEvent>([this](Core::KeyPressedEvent &e) { return OnKeyPressedEvent(e); });
+        dispatcher.Dispatch<Core::MouseButtonPressedEvent>([this](Core::MouseButtonPressedEvent &e) { return OnMouseButtonPressedEvent(e); });
+    }
+
+    bool old3d::OnMouseMovedEvent(Core::MouseMovedEvent &event) {
+        if (!m_windowActive) {
+            return false;
+        }
+        float mouseX = event.GetX();
+        float mouseY = event.GetY();
+
+        if (firstClick) {
+            lastX = mouseX;
+            lastY = mouseY;
+            firstClick = false;
+        }
+
+        float dx = (mouseX - lastX);
+        float dy = (lastY - mouseY); // Odwrócone odejmowanie dla osi Y
+
+        lastX = mouseX;
+        lastY = mouseY;
+
+        dx *= m_creativeSensitivity;
+        dy *= m_creativeSensitivity;
+
+        yaw += dx;
+        pitch += dy;
+
+        // Ograniczenie góra/dół żeby nie zrobić fikołka
+        if (pitch > 89.0f) pitch = 89.0f;
+        if (pitch < -89.0f) pitch = -89.0f;
+
+        glm::vec3 direction;
+        direction.x = cos(glm::radians(yaw)) * cos(glm::radians(pitch));
+        direction.y = sin(glm::radians(pitch));
+        direction.z = sin(glm::radians(yaw)) * cos(glm::radians(pitch));
+
+        m_cameraOrientation = glm::normalize(direction);
+
+        return true; // Zdarzenie obsłużone
+    }
+
+    bool old3d::OnMouseButtonPressedEvent(Core::MouseButtonPressedEvent &event) {
+        if (event.GetMouseButton() == GLFW_MOUSE_BUTTON_LEFT) {
+            if (!m_windowActive) {
+                // Aktywujemy grę i ukrywamy kursor
+                m_windowActive = true;
+                glfwSetInputMode(Core::Application::Get().GetWindow()->GetHandle() , GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+
+                firstClick = true;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    bool old3d::OnKeyPressedEvent(Core::KeyPressedEvent &event) {
+        if (event.GetKeyCode() == GLFW_KEY_ESCAPE) {
+            if (m_windowActive) {
+                m_windowActive = false;
+                glfwSetInputMode(Core::Application::Get().GetWindow()->GetHandle() , GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+            }
+            return true;
+        }
+        return false;
     }
 
     void old3d::OnImGuiRender() {

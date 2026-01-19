@@ -8,6 +8,7 @@
 #include "SoundManager.h"
 #include "Core/Renderer/Texture.h"
 #include "world.h"
+#include "Core/InputEvents.h"
 
 #include "Core/Renderer/indexBuffer.h"
 #include "Core/Renderer/VertexArray.h"
@@ -58,6 +59,16 @@ namespace Mc {
 
         void OnRender() override;
         void OnEvent(Core::Event &event) override;
+
+        void OnEventSurvival(Core::Event &event);
+        void OnEventSpectator(Core::Event &event);
+        void OnEventCreative(Core::Event &event);
+        bool OnMouseMovedEvent(Core::MouseMovedEvent &event);
+
+        bool OnMouseButtonPressedEvent(Core::MouseButtonPressedEvent &event);
+
+        bool OnKeyPressedEvent(Core::KeyPressedEvent &event);
+
 
         void OnImGuiRender() override;
 
