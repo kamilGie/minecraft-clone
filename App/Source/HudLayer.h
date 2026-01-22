@@ -9,7 +9,7 @@
 #include <vector>
 
 #include "Core/Renderer/VertexArray.h"
-#include "Core/Renderer/indexBuffer.h"
+#include "Core/Renderer/IndexBuffer.h"
 #include "Core/Renderer/Shader.h"
 
 namespace Mc {
@@ -43,7 +43,7 @@ namespace Mc {
         Texture texture{RESOURCES_PATH "minecraft/assets/minecraft/textures/gui/widgets.png"};
         std::unique_ptr<VertexArray> vao;
         std::unique_ptr<VertexBuffer> vb;
-        std::unique_ptr<indexBuffer> ib;
+        std::unique_ptr<IndexBuffer> ib;
         Shader m_shader;
         glm::mat4 mvp;
     };

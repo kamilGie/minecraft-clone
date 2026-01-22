@@ -6,7 +6,7 @@
 #include "Utils/directionVector.h"
 #include "Utils/PositionTo.h"
 #include "SimplexNoise.h"
-#include "Core/Renderer/indexBuffer.h"
+#include "Core/Renderer/IndexBuffer.h"
 #include "Core/Renderer/VertexArray.h"
 #include "Core/Utils/arrayGet.h"
 #include "glm/common.hpp"
@@ -199,12 +199,12 @@ void Chunk::init() {
 
     void Chunk::Bind() {
         VertexBufferLayout layout;
-        layout.push<float>(3);
-        layout.push<float>(2);
-        layout.push<float>(1);
+        layout.Push<float>(3);
+        layout.Push<float>(2);
+        layout.Push<float>(1);
         vao = std::make_unique<VertexArray>();
         vb = std::make_unique<VertexBuffer>(trangles.size());
-        ib = std::make_unique<indexBuffer>(indices.data(), indices.size());
+        ib = std::make_unique<IndexBuffer>(indices.data(), indices.size());
         vb->subData(trangles.data(), 0, trangles.size());
         vao->addLayout(*vb, layout);
         state = static_cast<int>(chunkState::toDraw);

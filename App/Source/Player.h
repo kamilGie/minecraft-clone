@@ -2,35 +2,20 @@
 #include <array>
 #include <optional>
 
-#include <vector>
 #include "GameDefines.h"
-#include "World.h"
-#include "Core/InputEvents.h"
 #include "glm/vec3.hpp"
 
 namespace Mc {
     namespace Block {
         enum class Type;
     }
+   class World;
 
     enum class GameModes {
         survival,
         creative,
         spectator,
         COUNT,
-    };
-
-
-    class PointedBlock {
-    public:
-        PointedBlock();
-
-        // void update(glm::vec3 vec);
-
-        glm::vec3 m_position{0.f, 0.0f, 0.f};
-        std::shared_ptr<VertexArray> vao;
-        std::shared_ptr<VertexBuffer> vb;
-        std::shared_ptr<indexBuffer> ib;
     };
 
     class Player {
@@ -48,6 +33,8 @@ namespace Mc {
 
         glm::vec3 upVector() const;
 
+        [[nodiscard]] std::optional< glm::vec3> pointedBlockPosition() const;
+
         void setActiveBlock(int i);
 
         void togleFly();
@@ -57,8 +44,6 @@ namespace Mc {
         void OnWindowActive();
 
     private:
-        std::vector<ChunkPos> ChunkPosToReload(glm::vec3 vec);
-
         glm::ivec3 getNeighbourPos(const glm::vec3 &hitPos, const glm::vec3 &rayDir);
 
         float yaw = -90.0f;
@@ -97,8 +82,7 @@ namespace Mc {
         float m_gravity = 40.0f;
         float m_jumpStrength = 11.3f;
         GameModes m_gameMode ;
-        std::optional<glm::vec3> pointedBlockPos;
-        PointedBlock pointedBlock;
+        std::optional<glm::vec3> m_pointedBlockPos;
 
         bool firstClick = true;
         float m_lastStepSoundPlayed = 0;

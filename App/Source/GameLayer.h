@@ -11,8 +11,9 @@
 #include "World.h"
 #include "Core/InputEvents.h"
 
-#include "Core/Renderer/indexBuffer.h"
+#include "Core/Renderer/IndexBuffer.h"
 #include "Core/Renderer/VertexArray.h"
+#include "Core/Renderer/Primitives/SelectionBoxMesh.h"
 #include "glm/vec3.hpp"
 
 namespace Mc {
@@ -24,7 +25,7 @@ namespace Mc {
         glm::vec3 m_position{0.f, 0.0f, 0.f};
         std::shared_ptr<VertexArray> vao;
         std::shared_ptr<VertexBuffer> vb;
-        std::shared_ptr<indexBuffer> ib;
+        std::shared_ptr<IndexBuffer> ib;
     };
 
     class GameLayer : public Core::Layer {
@@ -67,6 +68,7 @@ namespace Mc {
         std::thread renderChunkWorker;
         std::atomic_bool running = true;
 
+        Core::SelectionBoxMesh m_selectionBox;
         std::thread UpdateChunkWorker;
         std::atomic_bool updateRunning = true;
         World m_world;

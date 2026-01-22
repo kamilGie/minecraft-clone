@@ -45,8 +45,8 @@ namespace Mc {
         const float centerY = WINDOW_HEIGHT / 2.f;
 
         VertexBufferLayout layout;
-        layout.push<float>(2);
-        layout.push<float>(2);
+        layout.Push<float>(2);
+        layout.Push<float>(2);
         vao = std::make_unique<VertexArray>();
 
         GuiItem toolbar{
@@ -101,7 +101,7 @@ namespace Mc {
         }
 
         vb = std::make_unique<VertexBuffer>(allVertices.data(), static_cast<unsigned>(allVertices.size()));
-        ib = std::make_unique<indexBuffer>(allIndices.data(), static_cast<unsigned>(allIndices.size()));
+        ib = std::make_unique<IndexBuffer>(allIndices.data(), static_cast<unsigned>(allIndices.size()));
         vao->addLayout(*vb, layout);
 
         glm::mat4 model = glm::mat4(1.0f);
@@ -150,7 +150,7 @@ namespace Mc {
         vao->Bind();
         ib->Bind();
 
-        glDrawElements(GL_TRIANGLES, ib->getCount(), GL_UNSIGNED_INT, nullptr);
+        glDrawElements(GL_TRIANGLES, ib->GetCount(), GL_UNSIGNED_INT, nullptr);
         glEnable(GL_DEPTH_TEST);
     }
 

@@ -31,7 +31,7 @@ Source/Core/LayerStack.h
 Source/Core/ImguiLayer.cpp
 Source/Core/ImguiLayer.h
 Source/Core/Utils/arrayGet.h
-Source/Core/Renderer/indexBuffer.cpp
+        Source/Core/Renderer/indexBuffer.cpp
 Source/Core/Renderer/VertexBufferLayout.h
 Source/Core/Renderer/VertexBufferLayout.cpp
 Source/Core/Renderer/vertexBuffer.h
@@ -42,7 +42,8 @@ Source/Core/Renderer/Texture.h
 Source/Core/Renderer/Texture.cpp
 )
 
-add_library(Core STATIC)
+add_library(Core STATIC
+        Source/Core/Renderer/Primitives/SelectionBoxMesh.h)
 
 target_sources(Core PRIVATE ${SOURCES})
 

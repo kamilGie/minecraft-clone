@@ -29,11 +29,11 @@ namespace Mc {
 
     Clouds::Clouds() {
         VertexBufferLayout layout;
-        layout.push<float>(3);
-        layout.push<float>(2);
+        layout.Push<float>(3);
+        layout.Push<float>(2);
         vao = std::make_unique<VertexArray>();
         vb = std::make_unique<VertexBuffer>(verticesCloud.size());
-        ib = std::make_unique<indexBuffer>(indicesClouds.data(), 6);
+        ib = std::make_unique<IndexBuffer>(indicesClouds.data(), 6);
         vb->subData(verticesCloud.data(), 0, verticesCloud.size());
         vao->addLayout(*vb, layout);
     }
@@ -167,21 +167,19 @@ namespace Mc {
                 shader.Bind();
                 chunksToRender.get()->vao->Bind();
                 chunksToRender.get()->ib->Bind();
-                glDrawElements(GL_TRIANGLES, chunksToRender.get()->ib->getCount(), GL_UNSIGNED_INT, nullptr);
+                glDrawElements(GL_TRIANGLES, chunksToRender.get()->ib->GetCount(), GL_UNSIGNED_INT, nullptr);
             }
         }
 
-        // if (pointedBlockPos) {
-        //     shaderOutline.Bind();
-        //     glm::mat4 modelOutline = glm::translate(glm::mat4(1.0f), pointedBlockPos.value());
-        //     model = glm::scale(modelOutline, glm::vec3(1.002f));
-        //     glm::mat4 mvp2 = proj * view * model;
-        //     shaderOutline.SetUniformLocationMat4("u_MVP", mvp2);
-        //     pointedBlock.vao->Bind();
-        //     pointedBlock.ib->Bind();
-        //     pointedBlock.vb->Bind();
-        //     glDrawElements(GL_LINES, indices.size() * sizeof(unsigned), GL_UNSIGNED_INT, nullptr);
-        // }
+        if (const auto pointedBlockPos =  m_player.pointedBlockPosition()) {
+            shaderOutline.Bind();
+            glm::mat4 modelOutline = glm::translate(glm::mat4(1.0f),  pointedBlockPos.value());
+            model = glm::scale(modelOutline, glm::vec3(1.002f));
+            glm::mat4 mvp2 = proj * view * model;
+            shaderOutline.SetUniformLocationMat4("u_MVP", mvp2);
+            m_selectionBox.Bind();
+            glDrawElements(GL_LINES, m_selectionBox.GetCount() * sizeof(unsigned), GL_UNSIGNED_INT, nullptr);
+        }
 
 
         glm::mat4 modelClouds = glm::translate(glm::mat4(1.0f),
@@ -201,7 +199,7 @@ namespace Mc {
 
         clouds.vao->Bind();
         clouds.ib->Bind();
-        glDrawElements(GL_TRIANGLES, clouds.ib->getCount(), GL_UNSIGNED_INT, nullptr);
+        glDrawElements(GL_TRIANGLES, clouds.ib->GetCount(), GL_UNSIGNED_INT, nullptr);
     }
 
     void GameLayer::OnEvent(Core::Event &event) {

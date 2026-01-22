@@ -3,45 +3,17 @@
 //
 
 #include "Player.h"
-
 #include <iostream>
-
 #include "imgui.h"
-#include "World.h"
 #include "Type.h"
 #include "Core/Application.h"
 #include "Utils/PositionTo.h"
+#include "World.h"
 
 namespace Mc {
-    std::vector vertices = {
-        0.0f, 0.0f, 0.0f,
-        1.0f, 0.0f, 0.0f,
-        1.0f, 0.0f, 1.0f,
-        0.0f, 0.0f, 1.0f,
-        0.0f, 1.0f, 0.0f,
-        1.0f, 1.0f, 0.0f,
-        1.0f, 1.0f, 1.0f,
-        0.0f, 1.0f, 1.0f
-    };
-    std::vector<unsigned int> indices = {
-        0, 1, // Tył
-        1, 2, // Prawa
-        2, 3, // Przód
-        3, 0, // Lewa
-
-        4, 5, // Tył
-        5, 6, // Prawa
-        6, 7, // Przód
-        7, 4, // Lewa
-
-        0, 4, // Lewy-Tył
-        1, 5, // Prawy-Tył
-        2, 6, // Prawy-Przód
-        3, 7 // Lewy-Przód
-    };
 
 
-    std::vector<ChunkPos> Player::ChunkPosToReload(glm::vec3 vec) {
+    std::vector<ChunkPos> ChunkPosToReload(glm::vec3 vec) {
         ChunkPos mainChunkPos = PositionToChunkPos(vec);
         std::vector result{mainChunkPos};
         glm::vec3 values = glm::floor(vec);
@@ -83,17 +55,6 @@ namespace Mc {
         return block + glm::ivec3(0, 0, rayDir.z > 0 ? -1 : 1);
     }
 
-
-    PointedBlock::PointedBlock() {
-        VertexBufferLayout layout;
-        layout.push<float>(3);
-
-        vao = std::make_unique<VertexArray>();
-        vb = std::make_unique<VertexBuffer>(vertices.size());
-        ib = std::make_unique<indexBuffer>(Block::Face::indices.data(), Block::Face::indices.size());
-        vb->subData(vertices.data(), 0, vertices.size());
-        vao->addLayout(*vb, layout);
-    }
 
     Player::Player() : blocksEq({
                            Block::Type::GRASS,
@@ -301,13 +262,13 @@ namespace Mc {
         constexpr int range = 10;
         glm::vec3 rayPos = m_position + playerWidth;
         glm::vec3 dir = glm::normalize(m_cameraOrientation);
-        pointedBlockPos = std::nullopt;
+        m_pointedBlockPos = std::nullopt;
         float step = 0.1f;
         for (float t = 0; t < range; t += step) {
             glm::ivec3 blockPos = glm::floor(rayPos + dir * t);
             if (auto block = world.blockAt(blockPos)) {
                 if (*block != Block::Type::AIR) {
-                    pointedBlockPos = blockPos;
+                    m_pointedBlockPos = blockPos;
                     break;
                 }
             }
@@ -452,6 +413,10 @@ namespace Mc {
 
     glm::vec3 Player::upVector() const {
         return m_up;
+    }
+
+    std::optional< glm::vec3> Player::pointedBlockPosition() const {
+        return m_pointedBlockPos;
     }
 
     void Player::setActiveBlock(int newActiveBlock) {

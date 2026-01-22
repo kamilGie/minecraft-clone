@@ -1,17 +1,17 @@
 #pragma once
 #include <glad/gl.h>
 
-class indexBuffer {
+class IndexBuffer {
 public:
-    indexBuffer(const unsigned int *data, unsigned int count);
+    IndexBuffer(const unsigned int *data, unsigned int count);
 
-    ~indexBuffer();
+    ~IndexBuffer();
 
     void Bind() const;
 
     void Unbind() const;
 
-    GLsizei getCount() const;
+    GLsizei GetCount() const;
 
 private:
     GLuint m_RendererID{};

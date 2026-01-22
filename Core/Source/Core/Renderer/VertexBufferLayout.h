@@ -16,18 +16,18 @@ public:
     VertexBufferLayout();
 
     template<typename>
-    void push(unsigned int) {
+    void Push(unsigned int) {
         static_assert(false);
     }
 
     template<>
-    void push<float>(unsigned int count) {
+    void Push<float>(unsigned int count) {
         m_elements.push_back(VertexBufferElement{GL_FLOAT, count,GL_FALSE});
         m_stride += sizeof(float) * count;
     }
 
     template<>
-    void push<unsigned int>(unsigned int count) {
+    void Push<unsigned int>(unsigned int count) {
         m_elements.push_back(VertexBufferElement{GL_UNSIGNED_INT, count,GL_FALSE});
         m_stride += sizeof(unsigned int) * count;
     }

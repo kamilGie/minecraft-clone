@@ -5,7 +5,7 @@
 #include <queue>
 
 #include <shared_mutex>
-#include "Core/Renderer/indexBuffer.h"
+#include "Core/Renderer/IndexBuffer.h"
 #include "Type.h"
 #include "Core/Renderer/VertexArray.h"
 #include "glm/vec3.hpp"
@@ -73,7 +73,7 @@ namespace Mc {
 
         std::unique_ptr<VertexArray> vao;
         std::unique_ptr<VertexBuffer> vb;
-        std::unique_ptr<indexBuffer> ib;
+        std::unique_ptr<IndexBuffer> ib;
 
         std::atomic<int> state{static_cast<int>(chunkState::toInit)};
 
