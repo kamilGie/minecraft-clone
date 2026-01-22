@@ -3,12 +3,14 @@
 #include "GameDefines.h"
 #include "World.h"
 #include "glm/vec3.hpp"
+#include "Physics/Physics.h"
 
 namespace Mc {
     namespace Block {
         enum class Type;
     }
-   class World;
+
+    class World;
 
     enum class GameModes {
         survival,
@@ -20,6 +22,7 @@ namespace Mc {
     class Player {
     public:
         Player();
+
         void update(float deltatime, World &world);
 
         void scroll(double yOffset);
@@ -32,7 +35,7 @@ namespace Mc {
 
         glm::vec3 upVector() const;
 
-        RaycastHit raycastHit() const;
+        std::optional<Physics::RaycastHit> raycastHit() const;
 
         void setActiveBlock(int i);
 
@@ -80,9 +83,8 @@ namespace Mc {
 
         float m_gravity = 40.0f;
         float m_jumpStrength = 11.3f;
-        GameModes m_gameMode ;
-        RaycastHit m_raycastHit = {{0,0,0},{0,0,1},false};
-        bool m_isNewPointedBlock = false;
+        GameModes m_gameMode;
+        std::optional<Physics::RaycastHit> m_raycastHit = std::nullopt;
 
         bool firstClick = true;
         float m_lastStepSoundPlayed = 0;

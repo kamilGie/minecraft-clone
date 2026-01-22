@@ -23,7 +23,10 @@ set(SOURCES
         Source/Player.h
 )
 
-add_executable(App)
+add_executable(App
+        Source/Physics/RaycastHit.h
+        Source/Physics/Physics.cpp
+        Source/Physics/Physics.h)
 
 target_sources(App PRIVATE ${SOURCES})
 

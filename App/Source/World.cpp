@@ -324,6 +324,7 @@ namespace Mc {
         return (a % b + b) % b;
     }
 
+
     Block::Type *World::blockAt(glm::vec3 position) {
         auto chunkPos = PositionToChunkPos(position);
         int x = mod(int(position.x), CHUNK_WIDTH);
@@ -427,162 +428,32 @@ namespace Mc {
         return result;
     }
 
-    void World::attackingBlock(RaycastHit raycastHit, float m_damaging_time) {
-        if (!raycastHit.hit) {
+    void World::breakingBlock(const glm::vec3 &pos, float m_damaging_time) {
+        if (m_damaging_time < 0.3) {
             return;
         }
-        if ( m_damaging_time < 0.3) {
-            return;
-        }
-        auto block = blockAt(raycastHit.blockPos);
-        *block = Block::Type::AIR;
-        for (const auto &chunkPos: ChunkPosToReload(raycastHit.blockPos)) {
+
+        for (const auto &chunkPos: ChunkPosToReload(pos)) {
             getChunk(chunkPos)->state = static_cast<int>(chunkState::toUpdate);
         }
+
+        *blockAt(pos) = Block::Type::AIR;
     }
 
-
-    glm::ivec3 getNeighbourPos(const glm::vec3 &hitPos, const glm::vec3 &rayDir) {
-        glm::ivec3 block = glm::floor(hitPos);
-
-        // pozycja lokalna w bloku [0..1)
-        glm::vec3 local = hitPos - glm::vec3(block);
-
-        // dystans do każdej ściany
-        float dx = std::min(local.x, 1.0f - local.x);
-        float dy = std::min(local.y, 1.0f - local.y);
-        float dz = std::min(local.z, 1.0f - local.z);
-
-        // wybieramy oś najbardziej "uderzoną"
-        if (dx < dy && dx < dz) {
-            return block + glm::ivec3(rayDir.x > 0 ? -1 : 1, 0, 0);
-        }
-        if (dy < dx && dy < dz) {
-            return block + glm::ivec3(0, rayDir.y > 0 ? -1 : 1, 0);
-        }
-        return block + glm::ivec3(0, 0, rayDir.z > 0 ? -1 : 1);
-    }
-
-    void World::placingBlock(RaycastHit raycastHit, Block::Type blockType) {
-        if (!raycastHit.hit) {
-            return;
-        }
-        auto abbIntersectsBlockPos = [&](
-            const glm::vec3 &playerPos,
-            float halfWidth,
-            float height,
-            const glm::ivec3 &blockPos
-        )-> bool {
-            glm::vec3 playerMin = {
-                playerPos.x - halfWidth,
-                playerPos.y,
-                playerPos.z - halfWidth
-            };
-            glm::vec3 playerMax = {
-                playerPos.x + halfWidth,
-                playerPos.y + height,
-                playerPos.z + halfWidth
-            };
-
-            const auto blockMin = glm::vec3(blockPos);
-            const glm::vec3 blockMax = blockMin + glm::vec3(1.0f);
-
-            return playerMin.x < blockMax.x && playerMax.x > blockMin.x && playerMin.y < blockMax.y && playerMax.y >
-                   blockMin.y && playerMin.z < blockMax.z && playerMax.z > blockMin.z;
-        };
-
-        // if (abbIntersectsBlockPos(m_position, playerHalfWidth, playerHeight, neighbourBlockPos)) {
-        //     std::cout << "block intersects" << std::endl;
-        //     break;
-        // }
-        if (raycastHit.blockPos.y == ChunkSizeY - 1) {
+    void World::placingBlock(glm::vec3 blockPos, Block::Type blockType) {
+        if (blockPos.y >= ChunkSizeY - 1) {
             std::cout << "reach height limit" << std::endl;
             return;
         }
-        if (*blockAt(raycastHit.blockPos) != Block::Type::AIR) {
+        if (*blockAt(blockPos) != Block::Type::AIR) {
             std::cout << "bad placing block math" << std::endl;
         }
-        // soundManager.play(Block::BlockPlaceSound.at(blocksEq[activeBlock]));
-        for (const auto &chunkPos: ChunkPosToReload(raycastHit.blockPos + raycastHit.faceNormal)) {
+        for (const auto &chunkPos: ChunkPosToReload(blockPos)) {
             getChunk(chunkPos)->state = static_cast<int>(chunkState::toUpdate);
-            *blockAt(raycastHit.blockPos + raycastHit.faceNormal) = blockType;
         }
+        *blockAt(blockPos) = blockType;
     }
 
-    RaycastHit World::getRaycastHit(const glm::vec3 &start, const glm::vec3 &dir, float maxDist) {
-        glm::ivec3 mapPos = glm::floor(start);
-        glm::vec3 rayDir = glm::normalize(dir);
-
-        glm::vec3 deltaDist;
-        deltaDist.x = (rayDir.x == 0) ? 1e30 : std::abs(1.0f / rayDir.x);
-        deltaDist.y = (rayDir.y == 0) ? 1e30 : std::abs(1.0f / rayDir.y);
-        deltaDist.z = (rayDir.z == 0) ? 1e30 : std::abs(1.0f / rayDir.z);
-
-        glm::ivec3 step;
-        glm::vec3 sideDist;
-
-        if (rayDir.x < 0) {
-            step.x = -1;
-            sideDist.x = (start.x - mapPos.x) * deltaDist.x;
-        } else {
-            step.x = 1;
-            sideDist.x = (mapPos.x + 1.0f - start.x) * deltaDist.x;
-        }
-
-        if (rayDir.y < 0) {
-            step.y = -1;
-            sideDist.y = (start.y - mapPos.y) * deltaDist.y;
-        } else {
-            step.y = 1;
-            sideDist.y = (mapPos.y + 1.0f - start.y) * deltaDist.y;
-        }
-
-        if (rayDir.z < 0) {
-            step.z = -1;
-            sideDist.z = (start.z - mapPos.z) * deltaDist.z;
-        } else {
-            step.z = 1;
-            sideDist.z = (mapPos.z + 1.0f - start.z) * deltaDist.z;
-        }
-
-        RaycastHit result = {{0, 0, 0}, {0, 0, 0}, false};
-
-        int maxSteps = static_cast<int>(maxDist * 2.0f);
-
-        for (int i = 0; i < maxSteps; i++) {
-            if (sideDist.x < sideDist.y) {
-                if (sideDist.x < sideDist.z) {
-                    sideDist.x += deltaDist.x;
-                    mapPos.x += step.x;
-                    result.faceNormal = glm::ivec3(-step.x, 0, 0);
-                } else {
-                    sideDist.z += deltaDist.z;
-                    mapPos.z += step.z;
-                    result.faceNormal = glm::ivec3(0, 0, -step.z);
-                }
-            } else {
-                if (sideDist.y < sideDist.z) {
-                    sideDist.y += deltaDist.y;
-                    mapPos.y += step.y;
-                    result.faceNormal = glm::ivec3(0, -step.y, 0);
-                } else {
-                    sideDist.z += deltaDist.z;
-                    mapPos.z += step.z;
-                    result.faceNormal = glm::ivec3(0, 0, -step.z);
-                }
-            }
-
-            if (auto block = blockAt(mapPos)) {
-                if (*block != Block::Type::AIR) {
-                    result.blockPos = mapPos;
-                    result.hit = true;
-                    return result;
-                }
-            }
-        }
-
-        return result;
-    }
 
 
     void World::ChunkGeneratingAndRendering() {

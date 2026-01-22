@@ -4,6 +4,7 @@
 #include "Type.h"
 #include "Core/Application.h"
 #include "World.h"
+#include "Physics/Physics.h"
 
 namespace Mc {
     Player::Player() : blocksEq({
@@ -40,13 +41,35 @@ namespace Mc {
                 for (int iy = minY; iy <= maxY; ++iy) {
                     for (int iz = minZ; iz <= maxZ; ++iz) {
                         if (auto b = world.blockAt(glm::vec3(ix, iy, iz))) {
-                            if (*b != Mc::Block::Type::AIR) return true;
+                            if (*b != Block::Type::AIR) return true;
                         }
                     }
                 }
             }
             return false;
         };
+
+
+        auto abbIntersectsBlockPos = [&](const glm::vec3 &playerPos, float halfWidth, float height,
+                                         const glm::ivec3 &blockPos)-> bool {
+            glm::vec3 playerMin = {
+                playerPos.x - halfWidth,
+                playerPos.y,
+                playerPos.z - halfWidth
+            };
+            glm::vec3 playerMax = {
+                playerPos.x + halfWidth,
+                playerPos.y + height,
+                playerPos.z + halfWidth
+            };
+
+            const auto blockMin = glm::vec3(blockPos);
+            const glm::vec3 blockMax = blockMin + glm::vec3(1.0f);
+
+            return playerMin.x < blockMax.x && playerMax.x > blockMin.x && playerMin.y < blockMax.y && playerMax.y >
+                   blockMin.y && playerMin.z < blockMax.z && playerMax.z > blockMin.z;
+        };
+
 
         constexpr float playerHalfWidth = 0.1f;
         const float playerHeight = playerWidth.y;
@@ -201,21 +224,25 @@ namespace Mc {
 
         m_cameraOrientation = glm::normalize(direction);
 
-        const auto currRayCastHit = world.getRaycastHit(m_position + playerWidth, glm::normalize(m_cameraOrientation));
-        m_isNewPointedBlock = currRayCastHit.blockPos != m_raycastHit.blockPos;
+        const auto currRayCastHit = Physics::Raycast(m_position + playerWidth, glm::normalize(m_cameraOrientation),
+                                                     world);
+        bool isNewPointedBlock = currRayCastHit != m_raycastHit;
         m_raycastHit = currRayCastHit;
 
 
-        if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS) {
-            m_damagingTime = m_isNewPointedBlock ? deltaTime : m_damagingTime + deltaTime;
-            world.attackingBlock(m_raycastHit, m_damagingTime);
+        if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS && m_raycastHit) {
+            m_damagingTime = isNewPointedBlock ? deltaTime : m_damagingTime + deltaTime;
+            world.breakingBlock(m_raycastHit.value().blockPos, m_damagingTime);
         } else {
             m_damagingTime = 0;
         }
 
-        if (m_placingBlookCooldown <= 0.0f && glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS) {
-            world.placingBlock(m_raycastHit, blocksEq[m_activeBlock]);
-            m_placingBlookCooldown = 0.2f;
+        if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS && m_raycastHit && m_placingBlookCooldown <= 0.0f) {
+            const auto& placeBlockPos = m_raycastHit.value().blockPos + m_raycastHit.value().faceNormal;
+            if (!abbIntersectsBlockPos(m_position, playerHalfWidth, playerHeight, placeBlockPos)) {
+                world.placingBlock(placeBlockPos, blocksEq[m_activeBlock]);
+                m_placingBlookCooldown = 0.2f;
+            }
         } else if (m_placingBlookCooldown > 0) {
             m_placingBlookCooldown -= deltaTime;
         }
@@ -241,7 +268,7 @@ namespace Mc {
         return m_up;
     }
 
-    RaycastHit Player::raycastHit() const {
+    std::optional<Physics::RaycastHit> Player::raycastHit() const {
         return m_raycastHit;
     }
 

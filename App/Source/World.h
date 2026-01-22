@@ -20,13 +20,6 @@ namespace Mc {
     constexpr int ChunksCountX = 10;
     constexpr int ChunksCountZ = 10;
 
-    struct RaycastHit {
-        glm::ivec3 blockPos;
-        glm::ivec3 faceNormal;
-        bool hit;
-
-        bool operator==(const RaycastHit & raycast_hit) const = default;
-    };
 
     struct ChunkPos {
         int x, z;
@@ -105,11 +98,10 @@ namespace Mc {
 
         void updateChunks();
 
-        void attackingBlock(RaycastHit raycastHit, float m_damaging_time);
+        void breakingBlock(const glm::vec3& pos, float m_damaging_time);
 
-        void placingBlock( RaycastHit raycastHit, Block::Type blockType);
 
-        RaycastHit getRaycastHit(const glm::vec3& start, const glm::vec3& dir, float maxDist=10);
+        void placingBlock( glm::vec3 blockPos, Block::Type blockType);
 
         std::atomic<glm::vec3> m_position{glm::vec3(0.0f, 0.0f, 0.0f)};
         int m_renderDistance{10};

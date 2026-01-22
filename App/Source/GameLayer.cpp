@@ -171,9 +171,10 @@ namespace Mc {
             }
         }
 
-        if (m_player.raycastHit().hit) {
+        if (m_player.raycastHit()) {
             shaderOutline.Bind();
-            glm::mat4 modelOutline = glm::translate(glm::mat4(1.0f), static_cast<glm::vec3>(m_player.raycastHit().blockPos));
+            glm::mat4 modelOutline = glm::translate(glm::mat4(1.0f),
+                                                    static_cast<glm::vec3>(m_player.raycastHit().value().blockPos));
             model = glm::scale(modelOutline, glm::vec3(1.002f));
             glm::mat4 mvp2 = proj * view * model;
             shaderOutline.SetUniformLocationMat4("u_MVP", mvp2);
