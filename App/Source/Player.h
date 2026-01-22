@@ -1,8 +1,7 @@
 #pragma once
 #include <array>
-#include <optional>
-
 #include "GameDefines.h"
+#include "World.h"
 #include "glm/vec3.hpp"
 
 namespace Mc {
@@ -33,7 +32,7 @@ namespace Mc {
 
         glm::vec3 upVector() const;
 
-        [[nodiscard]] std::optional< glm::vec3> pointedBlockPosition() const;
+        RaycastHit raycastHit() const;
 
         void setActiveBlock(int i);
 
@@ -73,7 +72,7 @@ namespace Mc {
         bool m_IsFlying = false;
         float spaceReleased = 0.0f;
         float m_LastSpaceTime = 0.0f;
-        bool space = false;
+        float m_damagingTime = 0.0f;
 
         std::array<Block::Type, 9> blocksEq;
         int m_activeBlock = 0;
@@ -82,7 +81,8 @@ namespace Mc {
         float m_gravity = 40.0f;
         float m_jumpStrength = 11.3f;
         GameModes m_gameMode ;
-        std::optional<glm::vec3> m_pointedBlockPos;
+        RaycastHit m_raycastHit = {{0,0,0},{0,0,1},false};
+        bool m_isNewPointedBlock = false;
 
         bool firstClick = true;
         float m_lastStepSoundPlayed = 0;

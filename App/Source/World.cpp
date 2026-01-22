@@ -10,6 +10,8 @@
 #include "Core/Renderer/VertexArray.h"
 #include "Core/Utils/arrayGet.h"
 #include "glm/common.hpp"
+#define GLM_ENABLE_EXPERIMENTAL
+#include "glm/gtx/dual_quaternion.hpp"
 
 namespace Mc {
     enum class ChunkDirection {
@@ -46,156 +48,155 @@ namespace Mc {
         }
     }
 
-void Chunk::init() {
-    // --- GENERATORY ---
-    SimplexNoise noiseBase;      // Płaska baza (łąki)
-    SimplexNoise noiseMountain;  // Kształt gór
-    SimplexNoise noisePeaks;     // Maska: 0 = łąka, 1 = góra
+    void Chunk::init() {
+        // --- GENERATORY ---
+        SimplexNoise noiseBase; // Płaska baza (łąki)
+        SimplexNoise noiseMountain; // Kształt gór
+        SimplexNoise noisePeaks; // Maska: 0 = łąka, 1 = góra
 
-    SimplexNoise noiseCave;      // Jaskinie główne
-    SimplexNoise noiseRavine;    // Maska pęknięć (wejścia do jaskiń)
-    SimplexNoise noiseOre;       // Rozmieszczenie diamentów
+        SimplexNoise noiseCave; // Jaskinie główne
+        SimplexNoise noiseRavine; // Maska pęknięć (wejścia do jaskiń)
+        SimplexNoise noiseOre; // Rozmieszczenie diamentów
 
-    // --- USTAWIENIA ---
-    const int WATER_LEVEL = 62;
-    const float BASE_HEIGHT = 68.0f; // Trochę wyżej, żeby było więcej lądu
+        // --- USTAWIENIA ---
+        const int WATER_LEVEL = 62;
+        const float BASE_HEIGHT = 68.0f; // Trochę wyżej, żeby było więcej lądu
 
-    // Skale szumu
-    const float scaleBase     = 0.005f;
-    const float scalePeaks    = 0.0015f; // Rzadkie góry
-    const float scaleDetail   = 0.015f;
-    const float scaleCave     = 0.02f;
-    const float scaleRavine   = 0.005f;  // Rzadkość wejść do jaskiń
-    const float scaleOre      = 0.1f;    // Gęsty szum dla rud
+        // Skale szumu
+        const float scaleBase = 0.005f;
+        const float scalePeaks = 0.0015f; // Rzadkie góry
+        const float scaleDetail = 0.015f;
+        const float scaleCave = 0.02f;
+        const float scaleRavine = 0.005f; // Rzadkość wejść do jaskiń
+        const float scaleOre = 0.1f; // Gęsty szum dla rud
 
-    glm::vec3 world_pos = {m_pos.x * CHUNK_WIDTH, 0.0f, m_pos.z * CHUNK_WIDTH};
+        glm::vec3 world_pos = {m_pos.x * CHUNK_WIDTH, 0.0f, m_pos.z * CHUNK_WIDTH};
 
-    for (int x = 0; x < CHUNK_WIDTH; ++x) {
-        for (int z = 0; z < CHUNK_WIDTH; ++z) {
+        for (int x = 0; x < CHUNK_WIDTH; ++x) {
+            for (int z = 0; z < CHUNK_WIDTH; ++z) {
+                float globalX = float(x) + world_pos.x;
+                float globalZ = float(z) + world_pos.z;
 
-            float globalX = float(x) + world_pos.x;
-            float globalZ = float(z) + world_pos.z;
+                // --- 1. OBLICZANIE WYSOKOŚCI TERENU ---
 
-            // --- 1. OBLICZANIE WYSOKOŚCI TERENU ---
+                // A. Łąka (Podstawa) - Płasko, delikatne falowanie
+                float baseVal = noiseBase.fractal(3, globalX * scaleBase, globalZ * scaleBase);
+                float meadowH = baseVal * 4.0f;
 
-            // A. Łąka (Podstawa) - Płasko, delikatne falowanie
-            float baseVal = noiseBase.fractal(3, globalX * scaleBase, globalZ * scaleBase);
-            float meadowH = baseVal * 4.0f;
+                // B. Maska Gór - Gdzie mają wyrosnąć?
+                float peakMask = noisePeaks.fractal(2, globalX * scalePeaks, globalZ * scalePeaks);
+                peakMask += 0.1f; // Przesunięcie
+                if (peakMask < 0) peakMask = 0;
+                peakMask = std::pow(peakMask, 4.0f); // Bardzo mocne tłumienie - więcej łąk, góry tylko w ekstremach
 
-            // B. Maska Gór - Gdzie mają wyrosnąć?
-            float peakMask = noisePeaks.fractal(2, globalX * scalePeaks, globalZ * scalePeaks);
-            peakMask += 0.1f; // Przesunięcie
-            if (peakMask < 0) peakMask = 0;
-            peakMask = std::pow(peakMask, 4.0f); // Bardzo mocne tłumienie - więcej łąk, góry tylko w ekstremach
+                // C. Góry
+                float mountainVal = noiseMountain.fractal(5, globalX * scaleDetail, globalZ * scaleDetail);
+                float mountainH = mountainVal * 70.0f; // Góry do 70 bloków w górę
 
-            // C. Góry
-            float mountainVal = noiseMountain.fractal(5, globalX * scaleDetail, globalZ * scaleDetail);
-            float mountainH = mountainVal * 70.0f; // Góry do 70 bloków w górę
+                // D. Finalna Wysokość
+                float finalH = BASE_HEIGHT + meadowH + (mountainH * peakMask);
+                int surfaceY = int(finalH);
 
-            // D. Finalna Wysokość
-            float finalH = BASE_HEIGHT + meadowH + (mountainH * peakMask);
-            int surfaceY = int(finalH);
+                // Clamp
+                if (surfaceY < 1) surfaceY = 1;
+                if (surfaceY >= ChunkSizeY) surfaceY = ChunkSizeY - 1;
 
-            // Clamp
-            if (surfaceY < 1) surfaceY = 1;
-            if (surfaceY >= ChunkSizeY) surfaceY = ChunkSizeY - 1;
+                // --- 2. DOBÓR BLOKU POWIERZCHNIOWEGO ---
+                Block::Type topBlock = Block::Type::GRASS; // Domyślnie trawa (łąka)
+                Block::Type fillBlock = Block::Type::DIRT;
 
-            // --- 2. DOBÓR BLOKU POWIERZCHNIOWEGO ---
-            Block::Type topBlock = Block::Type::GRASS;  // Domyślnie trawa (łąka)
-            Block::Type fillBlock = Block::Type::DIRT;
-
-            // Śnieg na szczytach
-            if (surfaceY > 115) {
-                topBlock = Block::Type::SNOW;
-            }
-            else if (surfaceY > 100) {
-                topBlock = Block::Type::STONE; // Skała pod śniegiem
-            }
-            // Piasek TYLKO przy wodzie (Plaże)
-            else if (surfaceY <= WATER_LEVEL + 2 && surfaceY >= WATER_LEVEL - 2) {
-                topBlock = Block::Type::SAND;
-                fillBlock = Block::Type::SAND;
-            }
-
-            // --- 3. CZY TU JEST WEJŚCIE DO JASKINI? (RAVINE/CRACK) ---
-            // Losujemy miejsca, gdzie jaskinie mogą przebić powierzchnię
-            float ravineVal = noiseRavine.fractal(2, globalX * scaleRavine, globalZ * scaleRavine);
-            bool hasSurfaceCrack = (ravineVal > 0.6f); // 0.6 to próg rzadkości wejść
-
-            // --- 4. WYPEŁNIANIE CHUNKA (Pętla Y) ---
-            for (int y = 0; y < ChunkSizeY; ++y) {
-                blocks[x][y][z] = Block::Type::AIR; // Domyślnie powietrze
-
-                // Bedrock na dnie
-                if (y == 0) {
-                    blocks[x][y][z] = Block::Type::BEDROCK;
-                    continue;
+                // Śnieg na szczytach
+                if (surfaceY > 115) {
+                    topBlock = Block::Type::SNOW;
+                } else if (surfaceY > 100) {
+                    topBlock = Block::Type::STONE; // Skała pod śniegiem
+                }
+                // Piasek TYLKO przy wodzie (Plaże)
+                else if (surfaceY <= WATER_LEVEL + 2 && surfaceY >= WATER_LEVEL - 2) {
+                    topBlock = Block::Type::SAND;
+                    fillBlock = Block::Type::SAND;
                 }
 
-                // --- 5. LOGIKA JASKIŃ ---
-                bool isCave = false;
-                if (y <= surfaceY) {
-                    // Ridged Noise (Tunele)
-                    glm::vec3 cavePos = glm::vec3(globalX, float(y) * 1.5f, globalZ) * scaleCave;
-                    float caveNoise = std::abs(noiseCave.noise(cavePos.x, cavePos.y, cavePos.z));
+                // --- 3. CZY TU JEST WEJŚCIE DO JASKINI? (RAVINE/CRACK) ---
+                // Losujemy miejsca, gdzie jaskinie mogą przebić powierzchnię
+                float ravineVal = noiseRavine.fractal(2, globalX * scaleRavine, globalZ * scaleRavine);
+                bool hasSurfaceCrack = (ravineVal > 0.6f); // 0.6 to próg rzadkości wejść
 
-                    // Próg jaskiń (Im mniejszy, tym węższe i rzadsze)
-                    float threshold = 0.035f; // ZMNIEJSZONE z 0.06 (mniej jaskiń)
+                // --- 4. WYPEŁNIANIE CHUNKA (Pętla Y) ---
+                for (int y = 0; y < ChunkSizeY; ++y) {
+                    blocks[x][y][z] = Block::Type::AIR; // Domyślnie powietrze
 
-                    // Zabezpieczenie powierzchni:
-                    // Normalnie zatykamy jaskinie blisko powierzchni (y > surfaceY - 8),
-                    // ALE jeśli jest 'hasSurfaceCrack' (szczelina), to pozwalamy na dziurę.
-                    if (!hasSurfaceCrack && y > surfaceY - 8) {
-                        threshold = 0.0f; // Brak jaskini tuż pod trawą
+                    // Bedrock na dnie
+                    if (y == 0) {
+                        blocks[x][y][z] = Block::Type::BEDROCK;
+                        continue;
                     }
 
-                    if (caveNoise < threshold) {
-                        isCave = true;
+                    // --- 5. LOGIKA JASKIŃ ---
+                    bool isCave = false;
+                    if (y <= surfaceY) {
+                        // Ridged Noise (Tunele)
+                        glm::vec3 cavePos = glm::vec3(globalX, float(y) * 1.5f, globalZ) * scaleCave;
+                        float caveNoise = std::abs(noiseCave.noise(cavePos.x, cavePos.y, cavePos.z));
+
+                        // Próg jaskiń (Im mniejszy, tym węższe i rzadsze)
+                        float threshold = 0.035f; // ZMNIEJSZONE z 0.06 (mniej jaskiń)
+
+                        // Zabezpieczenie powierzchni:
+                        // Normalnie zatykamy jaskinie blisko powierzchni (y > surfaceY - 8),
+                        // ALE jeśli jest 'hasSurfaceCrack' (szczelina), to pozwalamy na dziurę.
+                        if (!hasSurfaceCrack && y > surfaceY - 8) {
+                            threshold = 0.0f; // Brak jaskini tuż pod trawą
+                        }
+
+                        if (caveNoise < threshold) {
+                            isCave = true;
+                        }
                     }
-                }
 
-                // Jeśli to jaskinia -> zostawiamy AIR (ewentualnie lawa na dnie)
-                if (isCave) {
-                     if (y < 8) blocks[x][y][z] = Block::Type::STONE;
-                     continue;
-                }
+                    // Jeśli to jaskinia -> zostawiamy AIR (ewentualnie lawa na dnie)
+                    if (isCave) {
+                        if (y < 8) blocks[x][y][z] = Block::Type::STONE;
+                        continue;
+                    }
 
-                // --- 6. RYSOWANIE TERENU (Jeśli nie jaskinia) ---
-                if (y <= surfaceY) {
-                    if (y == surfaceY) {
-                        blocks[x][y][z] = topBlock;
-                    } else if (y > surfaceY - 4) {
-                        blocks[x][y][z] = fillBlock;
-                    } else {
-                        // --- KAMIENIE I RUDY ---
-                        blocks[x][y][z] = Block::Type::STONE;
+                    // --- 6. RYSOWANIE TERENU (Jeśli nie jaskinia) ---
+                    if (y <= surfaceY) {
+                        if (y == surfaceY) {
+                            blocks[x][y][z] = topBlock;
+                        } else if (y > surfaceY - 4) {
+                            blocks[x][y][z] = fillBlock;
+                        } else {
+                            // --- KAMIENIE I RUDY ---
+                            blocks[x][y][z] = Block::Type::STONE;
 
-                        // Diamenty (tylko głęboko w kamieniu)
-                        if (y < 16) {
-                            // Używamy szumu o wysokiej częstotliwości (scaleOre) do losowania
-                            float oreVal = noiseOre.noise(globalX * scaleOre, float(y) * scaleOre, globalZ * scaleOre);
+                            // Diamenty (tylko głęboko w kamieniu)
+                            if (y < 16) {
+                                // Używamy szumu o wysokiej częstotliwości (scaleOre) do losowania
+                                float oreVal = noiseOre.noise(globalX * scaleOre, float(y) * scaleOre,
+                                                              globalZ * scaleOre);
 
-                            // Bardzo rzadkie występowanie (> 0.85)
-                            if (oreVal > 0.85f) {
-                                blocks[x][y][z] = Block::Type::DIAMOND_ORE;
+                                // Bardzo rzadkie występowanie (> 0.85)
+                                if (oreVal > 0.85f) {
+                                    blocks[x][y][z] = Block::Type::DIAMOND_ORE;
+                                }
                             }
                         }
                     }
+                    // --- WODA (Jeśli dziura w terenie jest poniżej poziomu morza) ---
+                    else if (y <= WATER_LEVEL) {
+                        blocks[x][y][z] = Block::Type::WATER;
+                    }
                 }
-                // --- WODA (Jeśli dziura w terenie jest poniżej poziomu morza) ---
-                else if (y <= WATER_LEVEL) {
-                    blocks[x][y][z] = Block::Type::WATER;
-                }
-            }
 
-            // Opcjonalnie: podmiana trawy pod wodą na ziemię
-            if (surfaceY < WATER_LEVEL && blocks[x][surfaceY][z] == Block::Type::GRASS) {
-                 blocks[x][surfaceY][z] = Block::Type::DIRT;
+                // Opcjonalnie: podmiana trawy pod wodą na ziemię
+                if (surfaceY < WATER_LEVEL && blocks[x][surfaceY][z] == Block::Type::GRASS) {
+                    blocks[x][surfaceY][z] = Block::Type::DIRT;
+                }
             }
         }
+        state = static_cast<int>(chunkState::toReload);
     }
-    state = static_cast<int>(chunkState::toReload);
-}
 
     void Chunk::Bind() {
         VertexBufferLayout layout;
@@ -405,6 +406,184 @@ void Chunk::init() {
             }
         }
     }
+
+    std::vector<ChunkPos> ChunkPosToReload(glm::vec3 vec) {
+        ChunkPos mainChunkPos = PositionToChunkPos(vec);
+        std::vector result{mainChunkPos};
+        glm::vec3 values = glm::floor(vec);
+
+        if (static_cast<int>(values.x) % CHUNK_WIDTH == 0) {
+            result.emplace_back(ChunkPos{mainChunkPos.x - 1, mainChunkPos.z});
+        } else if (static_cast<unsigned>(values.x) % CHUNK_WIDTH == CHUNK_WIDTH - 1) {
+            result.emplace_back(ChunkPos{mainChunkPos.x + 1, mainChunkPos.z});
+        }
+
+        if (static_cast<int>(values.z) % CHUNK_WIDTH == 0) {
+            result.emplace_back(ChunkPos{mainChunkPos.x, mainChunkPos.z - 1});
+        } else if (static_cast<unsigned>(values.z) % CHUNK_WIDTH == CHUNK_WIDTH - 1) {
+            result.emplace_back(ChunkPos{mainChunkPos.x, mainChunkPos.z + 1});
+        }
+
+        return result;
+    }
+
+    void World::attackingBlock(RaycastHit raycastHit, float m_damaging_time) {
+        if (!raycastHit.hit) {
+            return;
+        }
+        if ( m_damaging_time < 0.3) {
+            return;
+        }
+        auto block = blockAt(raycastHit.blockPos);
+        *block = Block::Type::AIR;
+        for (const auto &chunkPos: ChunkPosToReload(raycastHit.blockPos)) {
+            getChunk(chunkPos)->state = static_cast<int>(chunkState::toUpdate);
+        }
+    }
+
+
+    glm::ivec3 getNeighbourPos(const glm::vec3 &hitPos, const glm::vec3 &rayDir) {
+        glm::ivec3 block = glm::floor(hitPos);
+
+        // pozycja lokalna w bloku [0..1)
+        glm::vec3 local = hitPos - glm::vec3(block);
+
+        // dystans do każdej ściany
+        float dx = std::min(local.x, 1.0f - local.x);
+        float dy = std::min(local.y, 1.0f - local.y);
+        float dz = std::min(local.z, 1.0f - local.z);
+
+        // wybieramy oś najbardziej "uderzoną"
+        if (dx < dy && dx < dz) {
+            return block + glm::ivec3(rayDir.x > 0 ? -1 : 1, 0, 0);
+        }
+        if (dy < dx && dy < dz) {
+            return block + glm::ivec3(0, rayDir.y > 0 ? -1 : 1, 0);
+        }
+        return block + glm::ivec3(0, 0, rayDir.z > 0 ? -1 : 1);
+    }
+
+    void World::placingBlock(RaycastHit raycastHit, Block::Type blockType) {
+        if (!raycastHit.hit) {
+            return;
+        }
+        auto abbIntersectsBlockPos = [&](
+            const glm::vec3 &playerPos,
+            float halfWidth,
+            float height,
+            const glm::ivec3 &blockPos
+        )-> bool {
+            glm::vec3 playerMin = {
+                playerPos.x - halfWidth,
+                playerPos.y,
+                playerPos.z - halfWidth
+            };
+            glm::vec3 playerMax = {
+                playerPos.x + halfWidth,
+                playerPos.y + height,
+                playerPos.z + halfWidth
+            };
+
+            const auto blockMin = glm::vec3(blockPos);
+            const glm::vec3 blockMax = blockMin + glm::vec3(1.0f);
+
+            return playerMin.x < blockMax.x && playerMax.x > blockMin.x && playerMin.y < blockMax.y && playerMax.y >
+                   blockMin.y && playerMin.z < blockMax.z && playerMax.z > blockMin.z;
+        };
+
+        // if (abbIntersectsBlockPos(m_position, playerHalfWidth, playerHeight, neighbourBlockPos)) {
+        //     std::cout << "block intersects" << std::endl;
+        //     break;
+        // }
+        if (raycastHit.blockPos.y == ChunkSizeY - 1) {
+            std::cout << "reach height limit" << std::endl;
+            return;
+        }
+        if (*blockAt(raycastHit.blockPos) != Block::Type::AIR) {
+            std::cout << "bad placing block math" << std::endl;
+        }
+        // soundManager.play(Block::BlockPlaceSound.at(blocksEq[activeBlock]));
+        for (const auto &chunkPos: ChunkPosToReload(raycastHit.blockPos + raycastHit.faceNormal)) {
+            getChunk(chunkPos)->state = static_cast<int>(chunkState::toUpdate);
+            *blockAt(raycastHit.blockPos + raycastHit.faceNormal) = blockType;
+        }
+    }
+
+    RaycastHit World::getRaycastHit(const glm::vec3 &start, const glm::vec3 &dir, float maxDist) {
+        glm::ivec3 mapPos = glm::floor(start);
+        glm::vec3 rayDir = glm::normalize(dir);
+
+        glm::vec3 deltaDist;
+        deltaDist.x = (rayDir.x == 0) ? 1e30 : std::abs(1.0f / rayDir.x);
+        deltaDist.y = (rayDir.y == 0) ? 1e30 : std::abs(1.0f / rayDir.y);
+        deltaDist.z = (rayDir.z == 0) ? 1e30 : std::abs(1.0f / rayDir.z);
+
+        glm::ivec3 step;
+        glm::vec3 sideDist;
+
+        if (rayDir.x < 0) {
+            step.x = -1;
+            sideDist.x = (start.x - mapPos.x) * deltaDist.x;
+        } else {
+            step.x = 1;
+            sideDist.x = (mapPos.x + 1.0f - start.x) * deltaDist.x;
+        }
+
+        if (rayDir.y < 0) {
+            step.y = -1;
+            sideDist.y = (start.y - mapPos.y) * deltaDist.y;
+        } else {
+            step.y = 1;
+            sideDist.y = (mapPos.y + 1.0f - start.y) * deltaDist.y;
+        }
+
+        if (rayDir.z < 0) {
+            step.z = -1;
+            sideDist.z = (start.z - mapPos.z) * deltaDist.z;
+        } else {
+            step.z = 1;
+            sideDist.z = (mapPos.z + 1.0f - start.z) * deltaDist.z;
+        }
+
+        RaycastHit result = {{0, 0, 0}, {0, 0, 0}, false};
+
+        int maxSteps = static_cast<int>(maxDist * 2.0f);
+
+        for (int i = 0; i < maxSteps; i++) {
+            if (sideDist.x < sideDist.y) {
+                if (sideDist.x < sideDist.z) {
+                    sideDist.x += deltaDist.x;
+                    mapPos.x += step.x;
+                    result.faceNormal = glm::ivec3(-step.x, 0, 0);
+                } else {
+                    sideDist.z += deltaDist.z;
+                    mapPos.z += step.z;
+                    result.faceNormal = glm::ivec3(0, 0, -step.z);
+                }
+            } else {
+                if (sideDist.y < sideDist.z) {
+                    sideDist.y += deltaDist.y;
+                    mapPos.y += step.y;
+                    result.faceNormal = glm::ivec3(0, -step.y, 0);
+                } else {
+                    sideDist.z += deltaDist.z;
+                    mapPos.z += step.z;
+                    result.faceNormal = glm::ivec3(0, 0, -step.z);
+                }
+            }
+
+            if (auto block = blockAt(mapPos)) {
+                if (*block != Block::Type::AIR) {
+                    result.blockPos = mapPos;
+                    result.hit = true;
+                    return result;
+                }
+            }
+        }
+
+        return result;
+    }
+
 
     void World::ChunkGeneratingAndRendering() {
         auto centerChunkPos = PositionToChunkPos(m_position);

@@ -1,59 +1,11 @@
-//
-// Created by kgieras on 22.01.2026.
-//
-
 #include "Player.h"
 #include <iostream>
 #include "imgui.h"
 #include "Type.h"
 #include "Core/Application.h"
-#include "Utils/PositionTo.h"
 #include "World.h"
 
 namespace Mc {
-    std::vector<ChunkPos> ChunkPosToReload(glm::vec3 vec) {
-        ChunkPos mainChunkPos = PositionToChunkPos(vec);
-        std::vector result{mainChunkPos};
-        glm::vec3 values = glm::floor(vec);
-
-        if (static_cast<int>(values.x) % CHUNK_WIDTH == 0) {
-            result.emplace_back(ChunkPos{mainChunkPos.x - 1, mainChunkPos.z});
-        } else if (static_cast<unsigned>(values.x) % CHUNK_WIDTH == CHUNK_WIDTH - 1) {
-            result.emplace_back(ChunkPos{mainChunkPos.x + 1, mainChunkPos.z});
-        }
-
-        if (static_cast<int>(values.z) % CHUNK_WIDTH == 0) {
-            result.emplace_back(ChunkPos{mainChunkPos.x, mainChunkPos.z - 1});
-        } else if (static_cast<unsigned>(values.z) % CHUNK_WIDTH == CHUNK_WIDTH - 1) {
-            result.emplace_back(ChunkPos{mainChunkPos.x, mainChunkPos.z + 1});
-        }
-
-        return result;
-    }
-
-
-    glm::ivec3 Player::getNeighbourPos(const glm::vec3 &hitPos, const glm::vec3 &rayDir) {
-        glm::ivec3 block = glm::floor(hitPos);
-
-        // pozycja lokalna w bloku [0..1)
-        glm::vec3 local = hitPos - glm::vec3(block);
-
-        // dystans do każdej ściany
-        float dx = std::min(local.x, 1.0f - local.x);
-        float dy = std::min(local.y, 1.0f - local.y);
-        float dz = std::min(local.z, 1.0f - local.z);
-
-        // wybieramy oś najbardziej "uderzoną"
-        if (dx < dy && dx < dz) {
-            return block + glm::ivec3(rayDir.x > 0 ? -1 : 1, 0, 0);
-        }
-        if (dy < dx && dy < dz) {
-            return block + glm::ivec3(0, rayDir.y > 0 ? -1 : 1, 0);
-        }
-        return block + glm::ivec3(0, 0, rayDir.z > 0 ? -1 : 1);
-    }
-
-
     Player::Player() : blocksEq({
                            Block::Type::GRASS,
                            Block::Type::DIRT,
@@ -96,10 +48,7 @@ namespace Mc {
             return false;
         };
 
-
-        const float playerHalfWidth = 0.1f;
-
-
+        constexpr float playerHalfWidth = 0.1f;
         const float playerHeight = playerWidth.y;
 
 
@@ -141,11 +90,6 @@ namespace Mc {
         }
         if (glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS && m_IsFlying) {
             m_velocity.y = -m_jumpStrength;
-        }
-
-
-        if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_RELEASE) {
-            space = false;
         }
 
         glm::vec3 pos = m_position;
@@ -257,138 +201,23 @@ namespace Mc {
 
         m_cameraOrientation = glm::normalize(direction);
 
-        constexpr int range = 10;
-        glm::vec3 rayPos = m_position + playerWidth;
-        glm::vec3 dir = glm::normalize(m_cameraOrientation);
-        m_pointedBlockPos = std::nullopt;
-        float step = 0.1f;
-        for (float t = 0; t < range; t += step) {
-            glm::ivec3 blockPos = glm::floor(rayPos + dir * t);
-            if (auto block = world.blockAt(blockPos)) {
-                if (*block != Block::Type::AIR) {
-                    m_pointedBlockPos = blockPos;
-                    break;
-                }
-            }
+        const auto currRayCastHit = world.getRaycastHit(m_position + playerWidth, glm::normalize(m_cameraOrientation));
+        m_isNewPointedBlock = currRayCastHit.blockPos != m_raycastHit.blockPos;
+        m_raycastHit = currRayCastHit;
+
+
+        if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS) {
+            m_damagingTime = m_isNewPointedBlock ? deltaTime : m_damagingTime + deltaTime;
+            world.attackingBlock(m_raycastHit, m_damagingTime);
+        } else {
+            m_damagingTime = 0;
         }
-
-
-        if (m_brakingBlookCooldown == 0 && glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS) {
-            constexpr int range = 10;
-            glm::vec3 rayPos = m_position + playerWidth;
-            glm::vec3 dir = glm::normalize(m_cameraOrientation);
-            float step = 0.1f;
-            for (float t = 0; t < range; t += step) {
-                glm::ivec3 blockPos = glm::floor(rayPos + dir * t);
-                if (auto block = world.blockAt(blockPos)) {
-                    if (*block != Block::Type::AIR) {
-                        // soundManager.play(Block::BlockBreakSound.at(*block));
-                        *block = Block::Type::AIR;
-                        for (const auto &chunkPos: ChunkPosToReload(blockPos)) {
-                            world.getChunk(chunkPos)->state = static_cast<int>(chunkState::toUpdate);
-                        }
-                        m_brakingBlookCooldown = m_brakingBlookTime;
-                        break;
-                    }
-                }
-            }
-        } else if (m_brakingBlookCooldown > 0) {
-            m_brakingBlookCooldown -= deltaTime;
-            if (m_brakingBlookCooldown <= 0) {
-                m_brakingBlookCooldown = 0.0f;
-            }
-        }
-
-
-        if (m_brakingBlookCooldown == 0 && glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS) {
-            constexpr int range = 10;
-            glm::vec3 rayPos = m_position + playerWidth;
-            glm::vec3 dir = glm::normalize(m_cameraOrientation);
-            float step = 0.1f;
-            for (float t = 0; t < range; t += step) {
-                glm::ivec3 blockPos = glm::floor(rayPos + dir * t);
-                if (auto block = world.blockAt(blockPos)) {
-                    if (*block != Block::Type::AIR) {
-                        // soundManager.play(Block::BlockBreakSound.at(*block));
-                        *block = Block::Type::AIR;
-                        for (const auto &chunkPos: ChunkPosToReload(blockPos)) {
-                            world.getChunk(chunkPos)->state = static_cast<int>(chunkState::toUpdate);
-                        }
-                        m_brakingBlookCooldown = m_brakingBlookTime;
-                        break;
-                    }
-                }
-            }
-        } else if (m_brakingBlookCooldown > 0) {
-            m_brakingBlookCooldown -= deltaTime;
-            if (m_brakingBlookCooldown <= 0) {
-                m_brakingBlookCooldown = 0.0f;
-            }
-        }
-
-
-        auto abbIntersectsBlockPos = [&](
-            const glm::vec3 &playerPos,
-            float halfWidth,
-            float height,
-            const glm::ivec3 &blockPos
-        )-> bool {
-            glm::vec3 playerMin = {
-                playerPos.x - halfWidth,
-                playerPos.y,
-                playerPos.z - halfWidth
-            };
-            glm::vec3 playerMax = {
-                playerPos.x + halfWidth,
-                playerPos.y + height,
-                playerPos.z + halfWidth
-            };
-
-            const auto blockMin = glm::vec3(blockPos);
-            const glm::vec3 blockMax = blockMin + glm::vec3(1.0f);
-
-            return playerMin.x < blockMax.x && playerMax.x > blockMin.x && playerMin.y < blockMax.y && playerMax.y >
-                   blockMin.y && playerMin.z < blockMax.z && playerMax.z > blockMin.z;
-        };
 
         if (m_placingBlookCooldown <= 0.0f && glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS) {
-            constexpr int range = 10;
-            glm::vec3 rayPos = m_position + playerWidth;
-            glm::vec3 dir = glm::normalize(m_cameraOrientation);
-            float step = 0.01f;
-            for (float t = 0; t < range; t += step) {
-                glm::vec3 blockPos = glm::vec3(rayPos + dir * t);
-                if (auto block = world.blockAt(glm::floor(blockPos))) {
-                    if (*block != Block::Type::AIR) {
-                        m_placingBlookCooldown = m_placingBlookTime;
-                        glm::ivec3 neighbourBlockPos = getNeighbourPos(blockPos, dir);
-                        if (abbIntersectsBlockPos(m_position, playerHalfWidth, playerHeight, neighbourBlockPos)) {
-                            std::cout << "block intersects" << std::endl;
-                            break;
-                        }
-                        if (neighbourBlockPos.y == ChunkSizeY - 1) {
-                            std::cout << "reach height limit" << std::endl;
-                            break;
-                        }
-                        Block::Type *neighbourBlock = world.blockAt(neighbourBlockPos);
-                        if (*neighbourBlock != Block::Type::AIR) {
-                            std::cout << "bad placing block math" << std::endl;
-                            break;
-                        }
-                        *neighbourBlock = blocksEq[m_activeBlock];
-                        // soundManager.play(Block::BlockPlaceSound.at(blocksEq[activeBlock]));
-                        for (const auto &chunkPos: ChunkPosToReload(neighbourBlockPos)) {
-                            world.getChunk(chunkPos)->state = static_cast<int>(chunkState::toUpdate);
-                        }
-                        break;
-                    }
-                }
-            }
+            world.placingBlock(m_raycastHit, blocksEq[m_activeBlock]);
+            m_placingBlookCooldown = 0.2f;
         } else if (m_placingBlookCooldown > 0) {
             m_placingBlookCooldown -= deltaTime;
-            if (m_placingBlookCooldown <= 0) {
-                m_placingBlookCooldown = 0.0f;
-            }
         }
     }
 
@@ -412,8 +241,8 @@ namespace Mc {
         return m_up;
     }
 
-    std::optional<glm::vec3> Player::pointedBlockPosition() const {
-        return m_pointedBlockPos;
+    RaycastHit Player::raycastHit() const {
+        return m_raycastHit;
     }
 
     void Player::setActiveBlock(int newActiveBlock) {
