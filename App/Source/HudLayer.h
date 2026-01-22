@@ -29,6 +29,8 @@ namespace Mc {
 
         void OnEvent(Core::Event &event) override;
 
+        bool OnMouseScrolledEvent(const Core::MouseScrolledEvent &e);
+
         void OnUpdate(float ts) override;
 
         void OnRender() override;

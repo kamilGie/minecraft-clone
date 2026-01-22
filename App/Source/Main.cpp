@@ -10,7 +10,7 @@ int main() {
     appSpec.WindowSpec.Height = 1080;
 
     Core::Application application(appSpec);
-    application.PushLayer<Mc::old3d>();
+    application.PushLayer<Mc::GameLayer>();
     application.PushLayer<Mc::HudLayer>();
     application.Run();
 }

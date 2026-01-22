@@ -112,6 +112,14 @@ namespace Mc {
     void HudLayer::OnEvent(Core::Event &event) {
         Core::EventDispatcher dispatcher(event);
         dispatcher.Dispatch<Core::KeyPressedEvent>([this](Core::KeyPressedEvent &e) { return OnKeyPressed(e); });
+        dispatcher.Dispatch<Core::MouseScrolledEvent>([this](Core::MouseScrolledEvent &e) { return OnMouseScrolledEvent(e); });
+    }
+
+
+    bool HudLayer::OnMouseScrolledEvent(const Core::MouseScrolledEvent &e) {
+        m_pickedItem -= e.GetYOffset();
+        m_pickedItem = (m_pickedItem + 9) % 9;
+        return false;
     }
 
     void HudLayer::OnUpdate(float ts) {

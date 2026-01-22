@@ -16,11 +16,14 @@ set(SOURCES
         Source/SoundManager.h
         Source/Utils/directionVector.h
         Source/Utils/PositionTo.h
+        Source/GameLayer.cpp
+        Source/GameLayer.h
+        Source/Player.cpp
+        Source/Player.h
+        Source/Player.h
 )
 
-add_executable(App
-        Source/GameLayer.cpp
-        Source/GameLayer.h)
+add_executable(App)
 
 target_sources(App PRIVATE ${SOURCES})
 
