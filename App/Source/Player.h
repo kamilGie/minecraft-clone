@@ -23,7 +23,7 @@ namespace Mc {
         Player();
         void update(float deltatime, World &world);
 
-        void scrol(double get_y_offset);
+        void scroll(double yOffset);
 
         glm::vec3 position() const;
 
@@ -37,7 +37,7 @@ namespace Mc {
 
         void setActiveBlock(int i);
 
-        void togleFly();
+        void toggleFly();
 
         void OnImGuiRender();
 

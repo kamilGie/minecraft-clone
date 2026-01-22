@@ -87,7 +87,7 @@ namespace Mc {
     }
 
     bool GameLayer::OnMouseScrolledEvent(const Core::MouseScrolledEvent &e) {
-        m_player.scrol(e.GetYOffset());
+        m_player.scroll(e.GetYOffset());
         return false;
     }
 
@@ -244,7 +244,7 @@ namespace Mc {
         if (event.GetKeyCode() == GLFW_KEY_SPACE && !event.IsRepeat()) {
             const float currentTime = static_cast<float>(glfwGetTime());
             if (const float timeDiff = currentTime - m_LastSpaceTime; timeDiff < 0.25f) {
-                m_player.togleFly();
+                m_player.toggleFly();
                 m_LastSpaceTime = 0.0f;
             } else {
                 m_LastSpaceTime = currentTime;

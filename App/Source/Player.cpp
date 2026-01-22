@@ -11,8 +11,6 @@
 #include "World.h"
 
 namespace Mc {
-
-
     std::vector<ChunkPos> ChunkPosToReload(glm::vec3 vec) {
         ChunkPos mainChunkPos = PositionToChunkPos(vec);
         std::vector result{mainChunkPos};
@@ -394,9 +392,8 @@ namespace Mc {
         }
     }
 
-    void Player::scrol(double y_offset) {
-        m_activeBlock -= y_offset;
-        m_activeBlock = (m_activeBlock + 9) % 9;
+    void Player::scroll(double yOffset) {
+        m_activeBlock = (m_activeBlock - static_cast<int>(yOffset) + 9) % 9;
     }
 
     glm::vec3 Player::position() const {
@@ -415,7 +412,7 @@ namespace Mc {
         return m_up;
     }
 
-    std::optional< glm::vec3> Player::pointedBlockPosition() const {
+    std::optional<glm::vec3> Player::pointedBlockPosition() const {
         return m_pointedBlockPos;
     }
 
@@ -423,9 +420,13 @@ namespace Mc {
         m_activeBlock = newActiveBlock;
     }
 
-    void Player::togleFly() {
+    void Player::toggleFly() {
         m_IsFlying = !m_IsFlying;
         m_velocity.y = 0.0f;
+    }
+
+    void Player::OnWindowActive() {
+        glfwGetCursorPos(Core::Application::Get().GetWindow()->GetHandle(), &lastX, &lastY);
     }
 
     void Player::OnImGuiRender() {
@@ -435,9 +436,5 @@ namespace Mc {
         for (int i = 0; i < static_cast<int>(GameModes::COUNT); ++i) {
             ImGui::RadioButton(("gamemode " + std::to_string(i)).c_str(), reinterpret_cast<int *>(&m_gameMode), i);
         }
-    }
-
-    void Player::OnWindowActive() {
-        glfwGetCursorPos(Core::Application::Get().GetWindow()->GetHandle(), &lastX, &lastY);
     }
 }
