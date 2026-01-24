@@ -196,19 +196,6 @@ namespace Mc {
         state = static_cast<int>(chunkState::toReload);
     }
 
-    void Chunk::Bind() {
-        VertexBufferLayout layout;
-        layout.Push<float>(3);
-        layout.Push<float>(2);
-        layout.Push<float>(1);
-        vao = std::make_unique<VertexArray>();
-        vb = std::make_unique<VertexBuffer>(trangles.size());
-        ib = std::make_unique<IndexBuffer>(indices.data(), indices.size());
-        vb->subData(trangles.data(), 0, trangles.size());
-        vao->addLayout(*vb, layout);
-        state = static_cast<int>(chunkState::toDraw);
-    }
-
     Block::Type Chunk::getBlockType(const glm::vec3 &blockPos, Block::FaceDirection faceDirection) const {
         if (faceDirection == Block::FaceDirection::LEFT && blockPos.x == 0) {
             return m_neighbours[static_cast<int>(ChunkDirection::LEFT)]->blocks[CHUNK_WIDTH - 1][blockPos.y][blockPos.

@@ -49,7 +49,8 @@ set(SOURCES
         Source/Core/ImGui/ImGuiUtils.h
 )
 
-add_library(Core STATIC)
+add_library(Core STATIC
+        Source/Core/Renderer/ChunkVertexArray.h)
 
 target_sources(Core PRIVATE ${SOURCES})
 

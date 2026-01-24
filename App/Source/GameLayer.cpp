@@ -12,6 +12,7 @@
 
 #include "Core/Application.h"
 #include "Core/InputEvents.h"
+#include "Core/Renderer/ChunkVertexArray.h"
 
 namespace Mc {
     std::vector<float> verticesCloud = {
@@ -159,15 +160,15 @@ namespace Mc {
         m_world.renderChunks(m_player.position());
         for (const auto &chunksToRender: m_world.ChunksToDraw()) {
             if (chunksToRender->state == static_cast<int>(chunkState::toBind)) {
-                chunksToRender->Bind();
+                m_chunksVao.emplace(chunksToRender->m_pos, std::make_unique<ChunkVertexArray>());
+                m_chunksVao.at(chunksToRender->m_pos)->UpdateMesh(chunksToRender->trangles, chunksToRender->indices);
+                chunksToRender->state = static_cast<int>(chunkState::toDraw);
             }
             if (chunksToRender->state == static_cast<int>(chunkState::toDraw) || chunksToRender->state == static_cast<
                     int>(chunkState::toUpdate)) {
-                chunksToRender.get()->vb->Bind();
                 shader.Bind();
-                chunksToRender.get()->vao->Bind();
-                chunksToRender.get()->ib->Bind();
-                glDrawElements(GL_TRIANGLES, chunksToRender.get()->ib->GetCount(), GL_UNSIGNED_INT, nullptr);
+                m_chunksVao.at(chunksToRender->m_pos)->Bind();
+                glDrawElements(GL_TRIANGLES, m_chunksVao.at(chunksToRender->m_pos)->GetIndexBuffer().GetCount(), GL_UNSIGNED_INT, nullptr);
             }
         }
 

@@ -12,6 +12,8 @@
 #include "Core/Renderer/Primitives/SelectionBoxMesh.h"
 #include "glm/vec3.hpp"
 
+class ChunkVertexArray;
+
 namespace Mc {
 
     class Clouds {
@@ -56,6 +58,7 @@ namespace Mc {
         float spaceReleased = 0.0f;
         float m_LastSpaceTime = 0.0f;
 
+        std::unordered_map<ChunkPos,std::unique_ptr<ChunkVertexArray>,ChunkPosHash> m_chunksVao;
 
         Clouds clouds;
 

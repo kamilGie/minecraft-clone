@@ -62,10 +62,6 @@ namespace Mc {
         ChunkPos m_pos;
         std::array<std::array<std::array<Block::Type, ChunkSizeZ>, ChunkSizeY>, CHUNK_WIDTH> blocks{};
 
-        std::unique_ptr<VertexArray> vao;
-        std::unique_ptr<VertexBuffer> vb;
-        std::unique_ptr<IndexBuffer> ib;
-
         std::atomic<int> state{static_cast<int>(chunkState::toInit)};
 
         Block::Type getBlockType(const glm::vec3 &blockPos, Block::FaceDirection faceDirection) const;
