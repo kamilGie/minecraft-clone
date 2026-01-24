@@ -4,9 +4,9 @@
 #include <backends/imgui_impl_opengl3.h>
 #include <GLFW/glfw3.h>
 
-#include "Application.h"
-#include "InputEvents.h"
-#include "Log/Log.h"
+#include "../Application.h"
+#include "../InputEvents.h"
+#include "../Log/Log.h"
 
 Core::ImGuiLayer::ImGuiLayer() {
     IMGUI_CHECKVERSION();

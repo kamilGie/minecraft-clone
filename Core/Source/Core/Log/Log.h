@@ -7,7 +7,7 @@
 #include "LogFormatters.h"
 
 #ifdef ENABLE_IMGUI
-#include "ImGuiConsole.h"
+#include "../ImGui/ImGuiConsole.h"
 #endif
 
 

@@ -29,8 +29,8 @@ set(SOURCES
         Source/Core/Renderer/GLUtils.cpp
         Source/Core/LayerStack.cpp
         Source/Core/LayerStack.h
-        Source/Core/ImguiLayer.cpp
-        Source/Core/ImguiLayer.h
+        Source/Core/ImGui/ImguiLayer.cpp
+        Source/Core/ImGui/ImguiLayer.h
         Source/Core/Utils/arrayGet.h
         Source/Core/Renderer/indexBuffer.cpp
         Source/Core/Renderer/VertexBufferLayout.h
@@ -45,7 +45,8 @@ set(SOURCES
         Source/Core/Log/Log.cpp
         Source/Core/Log/Log.h
         Source/Core/Log/LogFormatters.h
-        Source/Core/Log/ImGuiConsole.h
+        Source/Core/ImGui/ImGuiConsole.h
+        Source/Core/ImGui/ImGuiUtils.h
 )
 
 add_library(Core STATIC)

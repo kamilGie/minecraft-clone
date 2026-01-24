@@ -4,7 +4,8 @@
 #include "Core/Application.h"
 #include "World.h"
 #include "Physics/Physics.h"
-#include "../../Core/Source/Core/Log/Log.h"
+#include "Core/Log/Log.h"
+#include "Core/ImGui/ImGuiUtils.h"
 
 namespace Mc {
     Player::Player() : blocksEq({
@@ -287,38 +288,10 @@ namespace Mc {
     }
 
     void Player::OnImGuiRender() {
-        ImGui::SliderFloat3("player position", &m_position.x, -960.0f, 960.0f);
+        ImGui::DragFloat3("player position", &m_position.x, 1.0f);
         ImGui::SliderFloat("speed", &m_speed, 0.0f, 50.0f);
         ImGui::SliderFloat("jump strength", &m_jumpStrength, 0.0f, 50.0f);
-        if (ImGui::BeginCombo("gamemode", magic_enum::enum_name(m_gameMode).data())) {
-            for (const auto mode: magic_enum::enum_values<GameModes>()) {
-                const bool isSelected = (m_gameMode == mode);
-                auto modeName = magic_enum::enum_name(mode);
-
-                if (ImGui::Selectable(modeName.data(), isSelected)) {
-                    m_gameMode = mode;
-                }
-                if (isSelected) {
-                    ImGui::SetItemDefaultFocus();
-                }
-            }
-            ImGui::EndCombo();
-        }
-
-        if (ImGui::BeginCombo("item", magic_enum::enum_name(blocksEq[m_activeBlock]).data())) {
-            for (const auto type: magic_enum::enum_values<Block::Type>()) {
-                const bool isSelected = blocksEq[m_activeBlock] == type;
-                const auto typeName = magic_enum::enum_name(type);
-
-                if (ImGui::Selectable(typeName.data(), isSelected)) {
-                    blocksEq[m_activeBlock] = type;
-                }
-                if (isSelected) {
-                    ImGui::SetItemDefaultFocus();
-                }
-            }
-            ImGui::EndCombo();
-        }
-
+        ImGui::EnumCombo("gamemode", m_gameMode);
+        ImGui::EnumCombo("item", blocksEq[m_activeBlock]);
     }
 }
