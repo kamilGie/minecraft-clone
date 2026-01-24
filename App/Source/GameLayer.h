@@ -1,12 +1,8 @@
 #pragma once
 
-#include <optional>
-
 #include "Core/Layer.h"
-#include "GameDefines.h"
 #include "Player.h"
 #include "Core/Renderer/Shader.h"
-#include "SoundManager.h"
 #include "Core/Renderer/Texture.h"
 #include "World.h"
 #include "Core/InputEvents.h"
@@ -56,8 +52,6 @@ namespace Mc {
         void OnImGuiRender() override;
 
         bool m_windowActive{false};
-
-        SoundManager soundManager;
 
         float spaceReleased = 0.0f;
         float m_LastSpaceTime = 0.0f;

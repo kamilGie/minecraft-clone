@@ -3,6 +3,7 @@
 #
 
 set(SOURCES
+        vendor/magic_enum.h
         vendor/stb/stb_image.h
         vendor/stb/stb_image.cpp
         vendor/stb/stb_truetype.h
@@ -44,10 +45,10 @@ set(SOURCES
         Source/Core/Log/Log.cpp
         Source/Core/Log/Log.h
         Source/Core/Log/LogFormatters.h
+        Source/Core/Log/ImGuiConsole.h
 )
 
-add_library(Core STATIC
-        Source/Core/Log/ImGuiConsole.h)
+add_library(Core STATIC)
 
 target_sources(Core PRIVATE ${SOURCES})
 
@@ -64,6 +65,7 @@ target_link_libraries(Core glm)
 target_link_libraries(Core imgui)
 target_link_libraries(Core spdlog::spdlog)
 
+target_include_directories(Core PUBLIC "Source" "vendor")
 target_include_directories(Core PUBLIC "Source" "vendor/stb")
 target_include_directories(Core PUBLIC "Source" "vendor/raudio")
 target_include_directories(Core PUBLIC "Source" "vendor/SimplexNoise")

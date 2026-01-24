@@ -25,13 +25,20 @@ namespace Mc {
 
     class SoundManager {
     public:
+        static void Play(const SoundsEnum sound) { Get().PlayImpl(sound); };
+
+    private:
+        static SoundManager &Get() {
+            static SoundManager instance;
+            return instance;
+        }
+
+        void PlayImpl(SoundsEnum sound) const;
+
         SoundManager();
 
         ~SoundManager();
 
-        void play(SoundsEnum sound);
-
-    private:
         std::array<std::vector<Sound>, static_cast<int>(SoundsEnum::COUNT)> sounds;
     };
 }

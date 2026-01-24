@@ -232,7 +232,7 @@ namespace Mc {
 
         if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS && m_raycastHit) {
             m_damagingTime = isNewPointedBlock ? deltaTime : m_damagingTime + deltaTime;
-            world.breakingBlock(m_raycastHit.value().blockPos, m_damagingTime);
+            world.BreakBlock(m_raycastHit.value().blockPos, m_damagingTime);
         } else {
             m_damagingTime = 0;
         }
@@ -240,7 +240,7 @@ namespace Mc {
         if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS && m_raycastHit && m_placingBlookCooldown <= 0.0f) {
             const auto& placeBlockPos = m_raycastHit.value().blockPos + m_raycastHit.value().faceNormal;
             if (!abbIntersectsBlockPos(m_position, playerHalfWidth, playerHeight, placeBlockPos)) {
-                world.placingBlock(placeBlockPos, blocksEq[m_activeBlock]);
+                world.PlaceBlock(placeBlockPos, blocksEq[m_activeBlock]);
                 m_placingBlookCooldown = 0.2f;
             }
         } else if (m_placingBlookCooldown > 0) {

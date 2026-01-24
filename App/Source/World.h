@@ -46,12 +46,6 @@ namespace Mc {
         toUpdate
     };
 
-    struct Chunk;
-    struct LightNode {
-        glm::ivec3 pos;
-        Chunk *chunk;
-    };
-
     struct Chunk {
         void updateChunk();
 
@@ -67,11 +61,6 @@ namespace Mc {
 
         ChunkPos m_pos;
         std::array<std::array<std::array<Block::Type, ChunkSizeZ>, ChunkSizeY>, CHUNK_WIDTH> blocks{};
-        std::array<uint8_t, CHUNK_WIDTH * CHUNK_WIDTH * CHUNK_WIDTH * ChunkSizeY> lightMap{};
-
-        uint8_t getLight(int x, int y, int z) const;
-
-        void setLight(int x, int y, int z, uint8_t lvl);
 
         std::unique_ptr<VertexArray> vao;
         std::unique_ptr<VertexBuffer> vb;
@@ -80,7 +69,6 @@ namespace Mc {
         std::atomic<int> state{static_cast<int>(chunkState::toInit)};
 
         Block::Type getBlockType(const glm::vec3 &blockPos, Block::FaceDirection faceDirection = Block::FaceDirection::COUNT) const;
-        int getBlockLight(const glm::vec3 &blockPos, Block::FaceDirection faceDirection = Block::FaceDirection::COUNT) const;
 
         void reloadChunk(bool main = 0);
     };
@@ -98,10 +86,10 @@ namespace Mc {
 
         void updateChunks();
 
-        void breakingBlock(const glm::vec3& pos, float m_damaging_time);
+        void BreakBlock(const glm::vec3& pos, float m_damaging_time);
 
 
-        void placingBlock( glm::vec3 blockPos, Block::Type blockType);
+        void PlaceBlock( glm::vec3 blockPos, Block::Type blockType);
 
         std::atomic<glm::vec3> m_position{glm::vec3(0.0f, 0.0f, 0.0f)};
         int m_renderDistance{10};
@@ -110,10 +98,6 @@ namespace Mc {
 
 
         void addChunk(ChunkPos chunkPos, std::shared_ptr<Chunk> chunk);
-
-        void injectLightFromNeighbours(Chunk *currentChunk, std::queue<LightNode> &bfsQueue);
-
-        void calculateSunlight(Chunk *chunk);
 
         std::shared_ptr<Chunk> getChunk(ChunkPos chunkPos);
 

@@ -1,8 +1,5 @@
 #include "Core/Renderer/VertexBufferLayout.h"
 #include "World.h"
-
-#include <iostream>
-
 #include "Utils/directionVector.h"
 #include "Utils/PositionTo.h"
 #include "SimplexNoise.h"
@@ -11,7 +8,7 @@
 #include "Core/Utils/arrayGet.h"
 #include "glm/common.hpp"
 #define GLM_ENABLE_EXPERIMENTAL
-#include "../../Core/Source/Core/Log/Log.h"
+#include "Core/Log/Log.h"
 #include "glm/gtx/dual_quaternion.hpp"
 
 namespace Mc {
@@ -212,19 +209,6 @@ namespace Mc {
         state = static_cast<int>(chunkState::toDraw);
     }
 
-    uint8_t Chunk::getLight(int x, int y, int z) const {
-        if (CHUNK_WIDTH * CHUNK_WIDTH * CHUNK_WIDTH * ChunkSizeY < x + z * CHUNK_WIDTH + y * CHUNK_WIDTH * ChunkSizeY) {
-        }
-        return lightMap[x + z * CHUNK_WIDTH + y * CHUNK_WIDTH * ChunkSizeY];
-    }
-
-    void Chunk::setLight(int x, int y, int z, uint8_t lvl) {
-        if (CHUNK_WIDTH * CHUNK_WIDTH * CHUNK_WIDTH * ChunkSizeY < x + z * CHUNK_WIDTH + y * CHUNK_WIDTH * ChunkSizeY) {
-        }
-        lightMap[x + z * CHUNK_WIDTH + y * CHUNK_WIDTH * ChunkSizeY] = lvl;
-    }
-
-
     Block::Type Chunk::getBlockType(const glm::vec3 &blockPos, Block::FaceDirection faceDirection) const {
         if (faceDirection == Block::FaceDirection::COUNT) {
             return blocks[blockPos.x][blockPos.y][blockPos.z];
@@ -253,30 +237,6 @@ namespace Mc {
         return blocks[pos.x][pos.y][pos.z];
     }
 
-    int Chunk::getBlockLight(const glm::vec3 &blockPos, Block::FaceDirection faceDirection) const {
-        if (faceDirection == Block::FaceDirection::LEFT && blockPos.x == 0) {
-            return m_neighbours[static_cast<int>(ChunkDirection::LEFT)]->getLight(
-                CHUNK_WIDTH - 1, blockPos.y, blockPos.z);
-        }
-        if (faceDirection == Block::FaceDirection::RIGHT && blockPos.x == CHUNK_WIDTH - 1) {
-            return m_neighbours[static_cast<int>(ChunkDirection::RIGHT)]->getLight(0, blockPos.y, blockPos.z);
-        }
-
-        if (faceDirection == Block::FaceDirection::FRONT && blockPos.z == 0) {
-            return m_neighbours[static_cast<int>(ChunkDirection::FRONT)]->getLight(
-                blockPos.x, blockPos.y, CHUNK_WIDTH - 1);
-        }
-        if (faceDirection == Block::FaceDirection::BACK && blockPos.z == CHUNK_WIDTH - 1) {
-            return m_neighbours[static_cast<int>(ChunkDirection::BACK)]->getLight(blockPos.x, blockPos.y, 0);
-        }
-        if (faceDirection == Block::FaceDirection::TOP && blockPos.y == ChunkSizeY - 1 ||
-            faceDirection == Block::FaceDirection::BOTTOM && blockPos.y == 0) {
-            return 0;
-        }
-
-        const glm::ivec3 pos = blockPos + directionVector(faceDirection);
-        return getLight(pos.x, pos.y, pos.z);
-    }
 
     void Chunk::reloadChunk(bool main) {
         {
@@ -304,7 +264,7 @@ namespace Mc {
                                     trangles.emplace_back(vertex.position.z + blockPosition.z);
                                     trangles.emplace_back((textureAtlasUv.first + vertex.uv[0]) * 16 / 512);
                                     trangles.emplace_back((textureAtlasUv.second + vertex.uv[1]) * 16 / 256);
-                                    trangles.emplace_back(getBlockLight(glm::ivec3{x, y, z}, face.faceDirection));
+                                    trangles.emplace_back(15);
                                 }
                                 for (auto idx: Block::Face::indices) {
                                     indices.push_back(idx + offset);
@@ -390,16 +350,6 @@ namespace Mc {
                 ChunkPos chunkPos{centerChunkPos.x + dx, centerChunkPos.z + dz};
                 if (auto chunk = getChunk(chunkPos)) {
                     if (chunk->state == static_cast<int>(chunkState::toUpdate)) {
-                        calculateSunlight(chunk.get());
-                    }
-                }
-            }
-        }
-        for (int dx: {-1, 0, 1}) {
-            for (int dz: {-1, 0, 1}) {
-                ChunkPos chunkPos{centerChunkPos.x + dx, centerChunkPos.z + dz};
-                if (auto chunk = getChunk(chunkPos)) {
-                    if (chunk->state == static_cast<int>(chunkState::toUpdate)) {
                         chunk->updateChunk();
                     }
                 }
@@ -427,7 +377,7 @@ namespace Mc {
         return result;
     }
 
-    void World::breakingBlock(const glm::vec3 &pos, float m_damaging_time) {
+    void World::BreakBlock(const glm::vec3 &pos, float m_damaging_time) {
         if (m_damaging_time < 0.3) {
             return;
         }
@@ -436,21 +386,25 @@ namespace Mc {
             getChunk(chunkPos)->state = static_cast<int>(chunkState::toUpdate);
         }
 
+        SoundManager::Play(Block::BlockBreakSound.at(*blockAt(pos)));
+        LOG_TRACE("break {0} at {1}", *blockAt(pos), pos);
         *blockAt(pos) = Block::Type::AIR;
     }
 
-    void World::placingBlock(glm::vec3 blockPos, Block::Type blockType) {
-        if (blockPos.y >= ChunkSizeY - 1) {
+    void World::PlaceBlock(glm::vec3 pos, Block::Type blockType) {
+        if (pos.y >= ChunkSizeY - 1) {
             LOG_WARN("reach height limit");
             return;
         }
-        if (*blockAt(blockPos) != Block::Type::AIR) {
+        if (*blockAt(pos) != Block::Type::AIR) {
             LOG_WARN("bad placing block math");
         }
-        for (const auto &chunkPos: ChunkPosToReload(blockPos)) {
+        for (const auto &chunkPos: ChunkPosToReload(pos)) {
             getChunk(chunkPos)->state = static_cast<int>(chunkState::toUpdate);
         }
-        *blockAt(blockPos) = blockType;
+        SoundManager::Play(Block::BlockPlaceSound.at(blockType));
+        LOG_TRACE("place {0} at {1}", blockType, pos);
+        *blockAt(pos) = blockType;
     }
 
 
@@ -483,22 +437,6 @@ namespace Mc {
                     ChunkPos chunkPos{centerChunkPos.x + dx, centerChunkPos.z + dz};
                     if (auto chunk = getChunk(chunkPos)) {
                         if (chunk->state == static_cast<int>(chunkState::toReload)) {
-                            calculateSunlight(chunk.get());
-                        }
-                    }
-                }
-            }
-        }
-
-
-        for (int dist = 0; dist <= maxDist; ++dist) {
-            for (int dx = -renderRadius; dx <= renderRadius; ++dx) {
-                for (int dz = -renderRadius; dz <= renderRadius; ++dz) {
-                    if (abs(dx) + abs(dz) != dist) continue;
-
-                    ChunkPos chunkPos{centerChunkPos.x + dx, centerChunkPos.z + dz};
-                    if (auto chunk = getChunk(chunkPos)) {
-                        if (chunk->state == static_cast<int>(chunkState::toReload)) {
                             chunk->reloadChunk();
                         }
                     }
@@ -510,129 +448,6 @@ namespace Mc {
     void World::addChunk(ChunkPos chunkPos, std::shared_ptr<Chunk> chunk) {
         std::unique_lock lock(chunksMutex);
         chunks[chunkPos] = std::move(chunk);
-    }
-
-    void World::injectLightFromNeighbours(Chunk *currentChunk, std::queue<LightNode> &bfsQueue) {
-        Chunk *leftChunk = currentChunk->m_neighbours[static_cast<int>(ChunkDirection::LEFT)];
-        if (leftChunk) {
-            for (int z = 0; z < ChunkSizeZ; z++) {
-                for (int y = 0; y < ChunkSizeY; y++) {
-                    if (leftChunk->getBlockType(glm::vec3(CHUNK_WIDTH - 1, y, z)) == Block::Type::AIR) {
-                        int lvl = leftChunk->getLight(CHUNK_WIDTH - 1, y, z);
-                        if (lvl > 0) {
-                            bfsQueue.push({{CHUNK_WIDTH - 1, y, z}, leftChunk});
-                        }
-                    }
-                }
-            }
-        }
-
-        Chunk *rightChunk = currentChunk->m_neighbours[static_cast<int>(ChunkDirection::RIGHT)];
-        if (rightChunk) {
-            for (int z = 0; z < ChunkSizeZ; z++) {
-                for (int y = 0; y < ChunkSizeY; y++) {
-                    if (rightChunk->getBlockType(glm::vec3(0, y, z)) == Block::Type::AIR) {
-                        int lvl = rightChunk->getLight(0, y, z);
-                        if (lvl > 0) {
-                            bfsQueue.push({{0, y, z}, rightChunk});
-                        }
-                    }
-                }
-            }
-        }
-
-        Chunk *frontChunk = currentChunk->m_neighbours[static_cast<int>(ChunkDirection::FRONT)];
-        if (frontChunk) {
-            for (int x = 0; x < CHUNK_WIDTH; x++) {
-                for (int y = 0; y < ChunkSizeY; y++) {
-                    if (frontChunk->getBlockType(glm::vec3(x, y, CHUNK_WIDTH - 1)) == Block::Type::AIR) {
-                        int lvl = frontChunk->getLight(x, y, CHUNK_WIDTH - 1);
-                        if (lvl > 0) {
-                            bfsQueue.push({{x, y, CHUNK_WIDTH - 1}, frontChunk});
-                        }
-                    }
-                }
-            }
-        }
-
-        Chunk *backChunk = currentChunk->m_neighbours[static_cast<int>(ChunkDirection::BACK)];
-        if (backChunk) {
-            for (int x = 0; x < CHUNK_WIDTH; x++) {
-                for (int y = 0; y < ChunkSizeY; y++) {
-                    if (backChunk->getBlockType(glm::vec3(x, y, 0)) == Block::Type::AIR) {
-                        int lvl = backChunk->getLight(x, y, 0);
-                        if (lvl > 0) {
-                            bfsQueue.push({{x, y, 0}, backChunk});
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-
-    void World::calculateSunlight(Chunk *chunk) {
-        std::queue<LightNode> bfsQueue;
-
-        for (int x = 0; x < CHUNK_WIDTH; x++) {
-            for (int z = 0; z < ChunkSizeZ; z++) {
-                bool sunBlocked = false;
-                for (int y = ChunkSizeY - 1; y >= 0; y--) {
-                    if (chunk->getBlockType(glm::vec3{x, y, z}) != Block::Type::AIR) {
-                        sunBlocked = true;
-                        chunk->setLight(x, y, z, 0);
-                    } else {
-                        if (!sunBlocked) {
-                            chunk->setLight(x, y, z, 15);
-                            bfsQueue.push({{x, y, z}, chunk}); // Dodaj do kolejki rozsiewania
-                        } else {
-                            chunk->setLight(x, y, z, 0);
-                        }
-                    }
-                }
-            }
-        }
-
-        injectLightFromNeighbours(chunk, bfsQueue);
-
-        while (!bfsQueue.empty()) {
-            LightNode node = bfsQueue.front();
-            bfsQueue.pop();
-
-            int currentLight = node.chunk->getLight(node.pos.x, node.pos.y, node.pos.z);
-            if (currentLight <= 1) continue;
-
-            for (auto face: Block::BlockFaces) {
-                glm::ivec3 dir = directionVector(face.faceDirection);
-                glm::ivec3 nPos = node.pos + dir;
-                Chunk *nChunk = node.chunk;
-
-                if (nPos.x < 0) {
-                    nPos.x += CHUNK_WIDTH;
-                    nChunk = node.chunk->m_neighbours[static_cast<int>(ChunkDirection::LEFT)];
-                } else if (nPos.x >= CHUNK_WIDTH) {
-                    nPos.x -= CHUNK_WIDTH;
-                    nChunk = node.chunk->m_neighbours[static_cast<int>(ChunkDirection::RIGHT)];
-                } else if (nPos.z < 0) {
-                    nPos.z += CHUNK_WIDTH;
-                    nChunk = node.chunk->m_neighbours[static_cast<int>(ChunkDirection::FRONT)];
-                } else if (nPos.z >= CHUNK_WIDTH) {
-                    nPos.z -= CHUNK_WIDTH;
-                    nChunk = node.chunk->m_neighbours[static_cast<int>(ChunkDirection::BACK)];
-                }
-                if (nChunk == nullptr || nPos.y < 0 || nPos.y >= ChunkSizeY) {
-                    continue;
-                }
-
-
-                if (nChunk->getBlockType(nPos) == Block::Type::AIR) {
-                    if (nChunk->getLight(nPos.x, nPos.y, nPos.z) < currentLight - 1) {
-                        nChunk->setLight(nPos.x, nPos.y, nPos.z, currentLight - 1);
-                        bfsQueue.push({nPos, nChunk});
-                    }
-                }
-            }
-        }
     }
 
     std::shared_ptr<Chunk> World::getChunk(ChunkPos chunkPos) {

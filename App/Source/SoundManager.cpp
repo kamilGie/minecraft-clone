@@ -4,6 +4,7 @@
 #include <iostream>
 #include <string>
 
+
 Mc::SoundManager::SoundManager() {
     const std::string digPath = RESOURCES_PATH "minecraft/assets/sound/dig/";
 
@@ -78,7 +79,7 @@ Mc::SoundManager::~SoundManager() {
     CloseAudioDevice();
 }
 
-void Mc::SoundManager::play(SoundsEnum sound) {
+void Mc::SoundManager::PlayImpl(SoundsEnum sound) const {
     if (sound == SoundsEnum::None) return;
 
     const float pitch = 0.8f + (static_cast<float>(rand()) / (RAND_MAX / (1.2f - 0.8f)));
