@@ -210,9 +210,6 @@ namespace Mc {
     }
 
     Block::Type Chunk::getBlockType(const glm::vec3 &blockPos, Block::FaceDirection faceDirection) const {
-        if (faceDirection == Block::FaceDirection::COUNT) {
-            return blocks[blockPos.x][blockPos.y][blockPos.z];
-        }
         if (faceDirection == Block::FaceDirection::LEFT && blockPos.x == 0) {
             return m_neighbours[static_cast<int>(ChunkDirection::LEFT)]->blocks[CHUNK_WIDTH - 1][blockPos.y][blockPos.
                 z];

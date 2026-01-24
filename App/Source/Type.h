@@ -24,7 +24,6 @@ namespace Mc::Block {
         SNOW,
         BEDROCK,
         WATER,
-        COUNT,
     };
 
     enum class FaceDirection {
@@ -34,7 +33,6 @@ namespace Mc::Block {
         RIGHT,
         TOP,
         BOTTOM,
-        COUNT
     };
 
     using FaceUVs = std::array<std::pair<int, int>, 6>;

@@ -68,7 +68,7 @@ namespace Mc {
 
         std::atomic<int> state{static_cast<int>(chunkState::toInit)};
 
-        Block::Type getBlockType(const glm::vec3 &blockPos, Block::FaceDirection faceDirection = Block::FaceDirection::COUNT) const;
+        Block::Type getBlockType(const glm::vec3 &blockPos, Block::FaceDirection faceDirection) const;
 
         void reloadChunk(bool main = 0);
     };

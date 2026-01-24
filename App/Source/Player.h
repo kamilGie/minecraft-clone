@@ -16,7 +16,6 @@ namespace Mc {
         survival,
         creative,
         spectator,
-        COUNT,
     };
 
     class Player {

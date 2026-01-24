@@ -118,7 +118,7 @@ namespace Mc {
         glm::vec3 pos = m_position;
         if (aabbIntersectsBlock(pos, playerHalfWidth, playerHeight) || pos.y < 0) {
             m_position.y++;
-            LOG_WARN("invalid player position {0}",m_position);
+            LOG_WARN("invalid player position {0}", m_position);
             return;
         }
 
@@ -237,8 +237,9 @@ namespace Mc {
             m_damagingTime = 0;
         }
 
-        if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS && m_raycastHit && m_placingBlookCooldown <= 0.0f) {
-            const auto& placeBlockPos = m_raycastHit.value().blockPos + m_raycastHit.value().faceNormal;
+        if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS && m_raycastHit && m_placingBlookCooldown
+            <= 0.0f) {
+            const auto &placeBlockPos = m_raycastHit.value().blockPos + m_raycastHit.value().faceNormal;
             if (!abbIntersectsBlockPos(m_position, playerHalfWidth, playerHeight, placeBlockPos)) {
                 world.PlaceBlock(placeBlockPos, blocksEq[m_activeBlock]);
                 m_placingBlookCooldown = 0.2f;
@@ -289,8 +290,35 @@ namespace Mc {
         ImGui::SliderFloat3("player position", &m_position.x, -960.0f, 960.0f);
         ImGui::SliderFloat("speed", &m_speed, 0.0f, 50.0f);
         ImGui::SliderFloat("jump strength", &m_jumpStrength, 0.0f, 50.0f);
-        for (int i = 0; i < static_cast<int>(GameModes::COUNT); ++i) {
-            ImGui::RadioButton(("gamemode " + std::to_string(i)).c_str(), reinterpret_cast<int *>(&m_gameMode), i);
+        if (ImGui::BeginCombo("gamemode", magic_enum::enum_name(m_gameMode).data())) {
+            for (const auto mode: magic_enum::enum_values<GameModes>()) {
+                const bool isSelected = (m_gameMode == mode);
+                auto modeName = magic_enum::enum_name(mode);
+
+                if (ImGui::Selectable(modeName.data(), isSelected)) {
+                    m_gameMode = mode;
+                }
+                if (isSelected) {
+                    ImGui::SetItemDefaultFocus();
+                }
+            }
+            ImGui::EndCombo();
         }
+
+        if (ImGui::BeginCombo("item", magic_enum::enum_name(blocksEq[m_activeBlock]).data())) {
+            for (const auto type: magic_enum::enum_values<Block::Type>()) {
+                const bool isSelected = blocksEq[m_activeBlock] == type;
+                const auto typeName = magic_enum::enum_name(type);
+
+                if (ImGui::Selectable(typeName.data(), isSelected)) {
+                    blocksEq[m_activeBlock] = type;
+                }
+                if (isSelected) {
+                    ImGui::SetItemDefaultFocus();
+                }
+            }
+            ImGui::EndCombo();
+        }
+
     }
 }
