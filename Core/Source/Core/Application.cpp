@@ -7,22 +7,27 @@
 #include <glm/glm.hpp>
 
 #include <assert.h>
-#include <iostream>
 #include <ranges>
 
-#include "imgui.h"
+#ifdef ENABLE_IMGUI
+#include "ImguiLayer.h"
+#endif
+
+#include "Log/Log.h"
 #include "Renderer/Renderer.h"
 
 namespace Core {
+    class ImGuiLayer;
     static Application *s_Application = nullptr;
 
     static void GLFWErrorCallback(int error, const char *description) {
-        std::cerr << "[GLFW Error]: " << description << std::endl;
+        CORE_FATAL("[GLFW Error]: {0}", description);
     }
 
     Application::Application(const ApplicationSpecification &specification)
         : m_Specification(specification) {
         s_Application = this;
+        Log::Init();
 
         glfwSetErrorCallback(GLFWErrorCallback);
         glfwInit();
@@ -36,8 +41,12 @@ namespace Core {
         m_Window = std::make_shared<Window>(m_Specification.WindowSpec);
         m_Window->Create();
         Renderer::Init();
+
+# ifdef ENABLE_IMGUI
         m_LayerStack.PushOverlay<ImGuiLayer>();
-        m_ImGuiLayer = m_LayerStack.GetLayer<ImGuiLayer>();
+#endif
+
+        CORE_INFO("Application started");
 
         Renderer::Utils::InitOpenGLDebugMessageCallback();
     }
@@ -76,10 +85,12 @@ namespace Core {
             for (const std::unique_ptr<Layer> &layer: m_LayerStack)
                 layer->OnRender();
 
-            m_ImGuiLayer->Begin();
+# ifdef ENABLE_IMGUI
+            ImGuiLayer::Begin();
             for (const std::unique_ptr<Layer> &layer: m_LayerStack)
                 layer->OnImGuiRender();
-            m_ImGuiLayer->End();
+            ImGuiLayer::End();
+# endif
 
             m_Window->Update();
         }

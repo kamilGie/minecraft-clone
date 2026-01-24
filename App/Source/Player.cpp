@@ -1,10 +1,10 @@
 #include "Player.h"
-#include <iostream>
 #include "imgui.h"
 #include "Type.h"
 #include "Core/Application.h"
 #include "World.h"
 #include "Physics/Physics.h"
+#include "../../Core/Source/Core/Log/Log.h"
 
 namespace Mc {
     Player::Player() : blocksEq({
@@ -118,7 +118,7 @@ namespace Mc {
         glm::vec3 pos = m_position;
         if (aabbIntersectsBlock(pos, playerHalfWidth, playerHeight) || pos.y < 0) {
             m_position.y++;
-            std::cout << "erorr  bad position\n";
+            LOG_WARN("invalid player position {0}",m_position);
             return;
         }
 

@@ -6,6 +6,7 @@
 
 #include "Application.h"
 #include "InputEvents.h"
+#include "Log/Log.h"
 
 Core::ImGuiLayer::ImGuiLayer() {
     IMGUI_CHECKVERSION();
@@ -37,6 +38,9 @@ void Core::ImGuiLayer::OnRender() {
 }
 
 void Core::ImGuiLayer::OnImGuiRender() {
+# ifdef ENABLE_LOGGING
+    Log::GetImGuiSink()->OnImGuiRender();
+# endif
 }
 
 void Core::ImGuiLayer::OnEvent(Event &event) {

@@ -13,7 +13,7 @@ namespace Core{
         void OnImGuiRender() override;
         void OnEvent(Event& event) override;
 
-        void Begin();
-        void End();
+        static void Begin();
+        static void End();
     };
 }

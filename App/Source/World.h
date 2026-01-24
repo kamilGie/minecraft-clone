@@ -14,8 +14,7 @@
 namespace Mc {
     class World;
     constexpr int CHUNK_WIDTH = 16;
-    constexpr int ChunkSizeY = 128;
-    constexpr int WORLD_TERAIN_Y = ChunkSizeY / 2;
+    constexpr int ChunkSizeY = 256;
     constexpr int ChunkSizeZ = 16;
     constexpr int ChunksCountX = 10;
     constexpr int ChunksCountZ = 10;
@@ -52,6 +51,7 @@ namespace Mc {
         glm::ivec3 pos;
         Chunk *chunk;
     };
+
     struct Chunk {
         void updateChunk();
 

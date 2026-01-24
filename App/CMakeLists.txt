@@ -24,7 +24,6 @@ set(SOURCES
 )
 
 add_executable(App
-        Source/Physics/RaycastHit.h
         Source/Physics/Physics.cpp
         Source/Physics/Physics.h)
 

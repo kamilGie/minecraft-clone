@@ -15,27 +15,27 @@ if (NOT glfw3_FOUND)
     if (NOT glfw3_POPULATED)
         set(FETCHCONTENT_QUIET NO)
         FetchContent_MakeAvailable(glfw3)
-    endif()
-endif()
+    endif ()
+endif ()
 
 # OpenGL
 find_package(OpenGL REQUIRED)
 
 # GLAD
 FetchContent_Declare(
-    glad
-    DOWNLOAD_EXTRACT_TIMESTAMP OFF
-    URL https://github.com/Dav1dde/glad/archive/refs/tags/v2.0.8.zip
+        glad
+        DOWNLOAD_EXTRACT_TIMESTAMP OFF
+        URL https://github.com/Dav1dde/glad/archive/refs/tags/v2.0.8.zip
 )
 
 FetchContent_GetProperties(glad)
-if(NOT glad_POPULATED)
+if (NOT glad_POPULATED)
     set(FETCHCONTENT_QUIET NO)
     FetchContent_MakeAvailable(glad)
 
     add_subdirectory("${glad_SOURCE_DIR}/cmake" glad_cmake)
     glad_add_library(glad REPRODUCIBLE EXCLUDE_FROM_ALL LOADER API gl:core=4.6)
-endif()
+endif ()
 set_target_properties(glad PROPERTIES FOLDER "Dependencies")
 
 # GLM
@@ -50,8 +50,8 @@ if (NOT glm_FOUND)
     if (NOT glm_POPULATED)
         set(FETCHCONTENT_QUIET NO)
         FetchContent_MakeAvailable(glm)
-    endif()
-endif()
+    endif ()
+endif ()
 set_target_properties(glm PROPERTIES FOLDER "Dependencies")
 
 
@@ -59,29 +59,47 @@ set_target_properties(glm PROPERTIES FOLDER "Dependencies")
 find_package(imgui 1.92.5 QUIET)
 if (NOT imgui_FOUND)
     FetchContent_Declare(
-        imgui
-        GIT_REPOSITORY https://github.com/ocornut/imgui
-        GIT_TAG        docking  # <--- ZMIEŃ TO (było pewnie master lub v1.xx)
+            imgui
+            GIT_REPOSITORY https://github.com/ocornut/imgui
+            GIT_TAG docking  # <--- ZMIEŃ TO (było pewnie master lub v1.xx)
     )
     FetchContent_MakeAvailable(imgui)
     FetchContent_GetProperties(imgui SOURCE_DIR IMGUI_SOURCE_DIR)
 
     add_library(imgui STATIC
-        ${IMGUI_SOURCE_DIR}/imgui.cpp
-        ${IMGUI_SOURCE_DIR}/imgui_draw.cpp
-        ${IMGUI_SOURCE_DIR}/imgui_widgets.cpp
-        ${IMGUI_SOURCE_DIR}/imgui_tables.cpp
-        ${IMGUI_SOURCE_DIR}/imgui_demo.cpp
-        ${IMGUI_SOURCE_DIR}/backends/imgui_impl_glfw.cpp
-        ${IMGUI_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp
+            ${IMGUI_SOURCE_DIR}/imgui.cpp
+            ${IMGUI_SOURCE_DIR}/imgui_draw.cpp
+            ${IMGUI_SOURCE_DIR}/imgui_widgets.cpp
+            ${IMGUI_SOURCE_DIR}/imgui_tables.cpp
+            ${IMGUI_SOURCE_DIR}/imgui_demo.cpp
+            ${IMGUI_SOURCE_DIR}/backends/imgui_impl_glfw.cpp
+            ${IMGUI_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp
     )
 
     target_include_directories(imgui PUBLIC
-        ${IMGUI_SOURCE_DIR}
-        ${IMGUI_SOURCE_DIR}/backends
+            ${IMGUI_SOURCE_DIR}
+            ${IMGUI_SOURCE_DIR}/backends
     )
 
     target_link_libraries(imgui PUBLIC glfw glad)
     target_compile_definitions(imgui PUBLIC IMGUI_IMPL_OPENGL_LOADER_GLAD)
-endif()
+endif ()
 set_target_properties(imgui PROPERTIES FOLDER "Dependencies")
+
+
+# spdlog
+find_package(spdlog 1.14.1 QUIET)
+if (NOT spdlog_FOUND)
+    FetchContent_Declare(
+            spdlog
+            DOWNLOAD_EXTRACT_TIMESTAMP OFF
+            URL https://github.com/gabime/spdlog/archive/refs/tags/v1.14.1.zip
+    )
+    FetchContent_GetProperties(spdlog)
+    if (NOT spdlog_POPULATED)
+        set(FETCHCONTENT_QUIET NO)
+        FetchContent_MakeAvailable(spdlog)
+    endif ()
+endif ()
+
+set_target_properties(spdlog PROPERTIES FOLDER "Dependencies")

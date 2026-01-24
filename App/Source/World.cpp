@@ -11,6 +11,7 @@
 #include "Core/Utils/arrayGet.h"
 #include "glm/common.hpp"
 #define GLM_ENABLE_EXPERIMENTAL
+#include "../../Core/Source/Core/Log/Log.h"
 #include "glm/gtx/dual_quaternion.hpp"
 
 namespace Mc {
@@ -213,14 +214,12 @@ namespace Mc {
 
     uint8_t Chunk::getLight(int x, int y, int z) const {
         if (CHUNK_WIDTH * CHUNK_WIDTH * CHUNK_WIDTH * ChunkSizeY < x + z * CHUNK_WIDTH + y * CHUNK_WIDTH * ChunkSizeY) {
-            std::cout << "test\n";
         }
         return lightMap[x + z * CHUNK_WIDTH + y * CHUNK_WIDTH * ChunkSizeY];
     }
 
     void Chunk::setLight(int x, int y, int z, uint8_t lvl) {
         if (CHUNK_WIDTH * CHUNK_WIDTH * CHUNK_WIDTH * ChunkSizeY < x + z * CHUNK_WIDTH + y * CHUNK_WIDTH * ChunkSizeY) {
-            std::cout << "test\n";
         }
         lightMap[x + z * CHUNK_WIDTH + y * CHUNK_WIDTH * ChunkSizeY] = lvl;
     }
@@ -442,18 +441,17 @@ namespace Mc {
 
     void World::placingBlock(glm::vec3 blockPos, Block::Type blockType) {
         if (blockPos.y >= ChunkSizeY - 1) {
-            std::cout << "reach height limit" << std::endl;
+            LOG_WARN("reach height limit");
             return;
         }
         if (*blockAt(blockPos) != Block::Type::AIR) {
-            std::cout << "bad placing block math" << std::endl;
+            LOG_WARN("bad placing block math");
         }
         for (const auto &chunkPos: ChunkPosToReload(blockPos)) {
             getChunk(chunkPos)->state = static_cast<int>(chunkState::toUpdate);
         }
         *blockAt(blockPos) = blockType;
     }
-
 
 
     void World::ChunkGeneratingAndRendering() {

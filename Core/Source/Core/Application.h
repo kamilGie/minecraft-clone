@@ -10,7 +10,6 @@
 #include <memory>
 #include <vector>
 
-#include "ImguiLayer.h"
 #include "LayerStack.h"
 
 namespace Core {
@@ -56,7 +55,6 @@ namespace Core {
 		LayerStack m_LayerStack;
 		ApplicationSpecification m_Specification;
 		std::shared_ptr<Window> m_Window;
-		ImGuiLayer* m_ImGuiLayer;
 		bool m_Running = false;
 
 
