@@ -41,9 +41,7 @@ namespace Mc {
             for (int ix = minX; ix <= maxX; ++ix) {
                 for (int iy = minY; iy <= maxY; ++iy) {
                     for (int iz = minZ; iz <= maxZ; ++iz) {
-                        if (auto b = world.blockAt(glm::vec3(ix, iy, iz))) {
-                            if (*b != Block::Type::AIR) return true;
-                        }
+                            if (world.GetBlockType(glm::vec3(ix, iy, iz)) != Block::Type::AIR) return true;
                     }
                 }
             }
@@ -117,7 +115,7 @@ namespace Mc {
         }
 
         glm::vec3 pos = m_position;
-        if (aabbIntersectsBlock(pos, playerHalfWidth, playerHeight) || pos.y < 0) {
+        if (aabbIntersectsBlock(pos, playerHalfWidth, playerHeight)) {
             m_position.y++;
             LOG_WARN("invalid player position {0}", m_position);
             return;
@@ -187,11 +185,10 @@ namespace Mc {
             float stepThreshold = 3.0f;
 
             if (m_stepDistanceCounter > stepThreshold) {
-                const auto block = world.blockAt(m_position - glm::vec3{0, 0.1f, 0});
+                const auto block = world.GetBlockType(m_position - glm::vec3{0, 0.1f, 0});
 
-                if (block && *block != Block::Type::AIR) {
-                    // soundManager.play(Block::BlockStepSound.at(*block));
-
+                if (block != Block::Type::AIR) {
+                    SoundManager::Play(Block::BlockStepSound.at(block));
                     m_stepDistanceCounter = 0.0f;
                 }
             }

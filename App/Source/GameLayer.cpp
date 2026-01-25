@@ -58,7 +58,7 @@ namespace Mc {
 
         renderChunkWorker = std::thread([&] {
             while (running) {
-                m_world.ChunkGeneratingAndRendering();
+                m_world.ChunkGeneratingLoop();
                 std::this_thread::sleep_for(std::chrono::milliseconds(1));
             }
         });
@@ -145,16 +145,17 @@ namespace Mc {
         shader.Bind();
         texture.Bind();
         shader.SetUniformLocationMat4("u_MVP", mvp);
-
-        m_world.renderChunks(m_player.position());
-        for (const auto& [ chunk,chunkPos]: m_world.ChunksToDraw()) {
+        m_world.RenderChunksLogic(m_player.position());
+        std::vector<std::pair<ChunkData *, ChunkPos> > chunksToDraw;
+        m_world.GetChunksToDraw(chunksToDraw);
+        for (const auto &[chunk,chunkPos]: chunksToDraw) {
             if (chunk->meshReadyToUpload) {
                 auto [it, inserted] = m_chunksVao.try_emplace(chunkPos, nullptr);
                 if (inserted) it->second = std::make_unique<ChunkVertexArray>();
                 it->second->UpdateMesh(chunk->pendingVertices, chunk->pendingIndices);
                 chunk->pendingIndices.clear();
                 chunk->pendingVertices.clear();
-                chunk->meshReadyToUpload=false;
+                chunk->meshReadyToUpload = false;
             }
             if (auto it = m_chunksVao.find(chunkPos); it != m_chunksVao.end()) {
                 if (auto &vao = it->second; vao->GetIndexBuffer().GetCount() > 0) {
@@ -177,7 +178,7 @@ namespace Mc {
 
 
         glm::mat4 modelClouds = glm::translate(glm::mat4(1.0f),
-                                               glm::vec3(m_player.position().x - 1000.0f, ChunkSizeY,
+                                               glm::vec3(m_player.position().x - 1000.0f, CHUNK_HEIGHT,
                                                          m_player.position().z - 1000.0f));
         modelClouds = glm::scale(modelClouds, glm::vec3(2000.0f, 1.0f, 2000.0f));
 
@@ -253,6 +254,6 @@ namespace Mc {
     void GameLayer::OnImGuiRender() {
         ImGui::Text("FPS: %.1f", ImGui::GetIO().Framerate);
         m_player.OnImGuiRender();
-        ImGui::SliderInt("render distance", &m_world.m_renderDistance, 1, 64);
+        m_world.OnImGuiRender();
     }
 }

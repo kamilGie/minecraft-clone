@@ -3,7 +3,7 @@
 #include "Type.h"
 
 namespace Mc {
-    constexpr glm::vec3 directionVector(const Block::FaceDirection dir) {
+    constexpr glm::ivec3 directionVector(const Block::FaceDirection dir) {
         switch (dir) {
             case Block::FaceDirection::FRONT: return {0, 0, -1};
             case Block::FaceDirection::BACK: return {0, 0, 1};

@@ -44,7 +44,7 @@ void Mc::TerrainGenerator::FillChunk(ChunkData &data, const ChunkPos &chunkPos) 
 
             // Clamp
             if (surfaceY < 1) surfaceY = 1;
-            if (surfaceY >= ChunkSizeY) surfaceY = ChunkSizeY - 1;
+            if (surfaceY >= CHUNK_HEIGHT) surfaceY = CHUNK_HEIGHT - 1;
 
             // --- 2. DOBÓR BLOKU POWIERZCHNIOWEGO ---
             Block::Type topBlock = Block::Type::GRASS; // Domyślnie trawa (łąka)
@@ -68,7 +68,7 @@ void Mc::TerrainGenerator::FillChunk(ChunkData &data, const ChunkPos &chunkPos) 
             bool hasSurfaceCrack = (ravineVal > 0.6f); // 0.6 to próg rzadkości wejść
 
             // --- 4. WYPEŁNIANIE CHUNKA (Pętla Y) ---
-            for (int y = 0; y < ChunkSizeY; ++y) {
+            for (int y = 0; y < CHUNK_HEIGHT; ++y) {
                 data.SetBlockType(x, y, z, Block::Type::AIR);
 
                 // Bedrock na dnie
@@ -140,6 +140,6 @@ void Mc::TerrainGenerator::FillChunk(ChunkData &data, const ChunkPos &chunkPos) 
             }
         }
     }
-    data.isDirty=true;
-    LOG_TRACE("filled chunk blocks for chunk ({0}, {1})",chunkPos.x,chunkPos.z);
+    data.isDirty = true;
+    LOG_TRACE("filled chunk blocks for chunk ({0}, {1})", chunkPos.x, chunkPos.z);
 }

@@ -45,7 +45,7 @@ namespace Mc::Physics {
         }
 
         glm::ivec3 faceNormal = {0, 0, 0};
-        int maxSteps = static_cast<int>(maxDist * 1.5f) + 2; // Zapas bezpieczeństwa
+        int maxSteps = static_cast<int>(maxDist * 1.5f) + 2;
 
         for (int i = 0; i < maxSteps; i++) {
             if (glm::length(glm::vec3(mapPos) - start) > maxDist) {
@@ -74,11 +74,9 @@ namespace Mc::Physics {
                 }
             }
 
-            if (auto block = world.blockAt(mapPos)) {
-                if (*block != Block::Type::AIR) {
+            if (world.GetBlockType(mapPos) != Block::Type::AIR) {
                     return RaycastHit(mapPos, faceNormal);
                 }
-            }
         }
         return std::nullopt;
     }
