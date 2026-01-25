@@ -2,7 +2,8 @@
 #include <SimplexNoise.h>
 
 namespace Mc {
-    struct Chunk;
+    struct ChunkData;
+    struct ChunkPos;
     class TerrainGenerator {
         SimplexNoise noiseBase;
         SimplexNoise noiseMountain;
@@ -11,7 +12,7 @@ namespace Mc {
         SimplexNoise noiseOre;
         SimplexNoise noisePeaks;
     public:
-        TerrainGenerator(int seed=0) {}
-        void FillChunk(Chunk& data);
+        explicit TerrainGenerator(int seed=0) {}
+        void FillChunk(Mc::ChunkData &data, const ChunkPos& chunkPos);
     };
 }

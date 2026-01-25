@@ -56,13 +56,6 @@ namespace Mc {
         texture.Bind();
         shader.SetUniformLocationi("u_texture", 0);
 
-        UpdateChunkWorker = std::thread([&] {
-            while (running) {
-                m_world.updateChunks();
-                std::this_thread::sleep_for(std::chrono::milliseconds(1));
-            }
-        });
-
         renderChunkWorker = std::thread([&] {
             while (running) {
                 m_world.ChunkGeneratingAndRendering();
@@ -75,10 +68,6 @@ namespace Mc {
         running = false;
         if (renderChunkWorker.joinable())
             renderChunkWorker.join();
-
-        updateRunning = false;
-        if (UpdateChunkWorker.joinable())
-            UpdateChunkWorker.join();
     }
 
     void GameLayer::OnUpdate(float deltaTime) {
@@ -158,14 +147,16 @@ namespace Mc {
         shader.SetUniformLocationMat4("u_MVP", mvp);
 
         m_world.renderChunks(m_player.position());
-        for (const auto &chunk: m_world.ChunksToDraw()) {
-            if (chunk->state == static_cast<int>(chunkState::toBind)) {
-                auto [it, inserted] = m_chunksVao.try_emplace(chunk->m_pos, nullptr);
+        for (const auto& [ chunk,chunkPos]: m_world.ChunksToDraw()) {
+            if (chunk->meshReadyToUpload) {
+                auto [it, inserted] = m_chunksVao.try_emplace(chunkPos, nullptr);
                 if (inserted) it->second = std::make_unique<ChunkVertexArray>();
-                it->second->UpdateMesh(chunk->trangles, chunk->indices);
-                chunk->state = static_cast<int>(chunkState::toDraw);
+                it->second->UpdateMesh(chunk->pendingVertices, chunk->pendingIndices);
+                chunk->pendingIndices.clear();
+                chunk->pendingVertices.clear();
+                chunk->meshReadyToUpload=false;
             }
-            if (auto it = m_chunksVao.find(chunk->m_pos); it != m_chunksVao.end()) {
+            if (auto it = m_chunksVao.find(chunkPos); it != m_chunksVao.end()) {
                 if (auto &vao = it->second; vao->GetIndexBuffer().GetCount() > 0) {
                     vao->Bind();
                     glDrawElements(GL_TRIANGLES, vao->GetIndexBuffer().GetCount(), GL_UNSIGNED_INT, nullptr);

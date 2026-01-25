@@ -1,5 +1,7 @@
 #pragma once
 
+#include <thread>
+
 #include "Core/Layer.h"
 #include "Player.h"
 #include "Core/Renderer/Shader.h"
@@ -66,8 +68,6 @@ namespace Mc {
         std::atomic_bool running = true;
 
         Core::SelectionBoxMesh m_selectionBox;
-        std::thread UpdateChunkWorker;
-        std::atomic_bool updateRunning = true;
         World m_world;
         Shader shader;
         Shader shaderOutline;

@@ -8,8 +8,14 @@
 #include "Core/Utils/arrayGet.h"
 #include "glm/common.hpp"
 #define GLM_ENABLE_EXPERIMENTAL
+#include <ranges>
+
 #include "Core/Log/Log.h"
 #include "glm/gtx/dual_quaternion.hpp"
+
+namespace {
+    constexpr int CHUNK_AREA = Mc::CHUNK_WIDTH * Mc::CHUNK_WIDTH;
+}
 
 namespace Mc {
     enum class ChunkDirection {
@@ -20,119 +26,45 @@ namespace Mc {
         COUNT
     };
 
-    void Chunk::updateChunk() {
-        reloadChunk();
+    void ChunkData::SetBlockType(int x, int y, int z, Block::Type newType) {
+        *GetBlockPtr(x, y, z) = newType;
     }
 
-    Chunk::Chunk(ChunkPos chunk_pos, std::array<Chunk *, 4> neighbours) : m_neighbours(neighbours),
-                                                                          m_pos(chunk_pos) {
-        if (m_neighbours[static_cast<int>(ChunkDirection::FRONT)]) {
-            m_neighbours[static_cast<int>(ChunkDirection::FRONT)]->m_neighbours[static_cast<int>(ChunkDirection::BACK)]
-                    = this;
-        }
-        if (m_neighbours[static_cast<int>(ChunkDirection::BACK)]) {
-            m_neighbours[static_cast<int>(ChunkDirection::BACK)]->m_neighbours[static_cast<int>(ChunkDirection::FRONT)]
-                    = this;
-        }
-
-        if (m_neighbours[static_cast<int>(ChunkDirection::LEFT)]) {
-            m_neighbours[static_cast<int>(ChunkDirection::LEFT)]->m_neighbours[static_cast<int>(ChunkDirection::RIGHT)]
-                    = this;
-        }
-
-        if (m_neighbours[static_cast<int>(ChunkDirection::RIGHT)]) {
-            m_neighbours[static_cast<int>(ChunkDirection::RIGHT)]->m_neighbours[static_cast<int>(ChunkDirection::LEFT)]
-                    = this;
-        }
+    Block::Type ChunkData::GetBlockType(int x, int y, int z) const {
+        if ((x >= 0 && x < CHUNK_WIDTH) && (y >= 0 && y < ChunkSizeY) && (z >= 0 && z < CHUNK_WIDTH))
+            return blocks[x + z * CHUNK_WIDTH + y * CHUNK_AREA];
+        return Block::Type::AIR;
+        // assert(x >= 0 && x < CHUNK_WIDTH);
+        // assert(y >= 0 && y < ChunkSizeY);
+        // assert(z >= 0 && z < CHUNK_WIDTH);
     }
 
-
-    Block::Type Chunk::getBlockType(const glm::vec3 &blockPos, Block::FaceDirection faceDirection) const {
-        if (faceDirection == Block::FaceDirection::LEFT && blockPos.x == 0) {
-            return m_neighbours[static_cast<int>(ChunkDirection::LEFT)]->blocks[CHUNK_WIDTH - 1][blockPos.y][blockPos.
-                z];
-        }
-        if (faceDirection == Block::FaceDirection::RIGHT && blockPos.x == CHUNK_WIDTH - 1) {
-            return m_neighbours[static_cast<int>(ChunkDirection::RIGHT)]->blocks[0][blockPos.y][blockPos.z];
-        }
-
-        if (faceDirection == Block::FaceDirection::FRONT && blockPos.z == 0) {
-            return m_neighbours[static_cast<int>(ChunkDirection::FRONT)]->blocks[blockPos.x][blockPos.y][
-                CHUNK_WIDTH - 1];
-        }
-        if (faceDirection == Block::FaceDirection::BACK && blockPos.z == CHUNK_WIDTH - 1) {
-            return m_neighbours[static_cast<int>(ChunkDirection::BACK)]->blocks[blockPos.x][blockPos.y][0];
-        }
-        if (faceDirection == Block::FaceDirection::TOP && blockPos.y == ChunkSizeY - 1 ||
-            faceDirection == Block::FaceDirection::BOTTOM && blockPos.y == 0) {
-            return Block::Type::AIR;
-        }
-
-        const glm::ivec3 pos = blockPos + directionVector(faceDirection);
-        return blocks[pos.x][pos.y][pos.z];
+    Block::Type *ChunkData::GetBlockPtr(int x, int y, int z) {
+        assert(x >= 0 && x < CHUNK_WIDTH);
+        assert(y >= 0 && y < ChunkSizeY);
+        assert(z >= 0 && z < CHUNK_WIDTH);
+        return &blocks[x + z * CHUNK_WIDTH + y * CHUNK_AREA];
     }
 
-
-    void Chunk::reloadChunk(bool main) {
-        {
-            for (auto n: m_neighbours) {
-                if (!n || n->state == static_cast<int>(chunkState::toInit)) return;
-            }
-            trangles.clear();
-            indices.clear();
-            int offset = 0;
-            for (int x = 0; x < CHUNK_WIDTH; ++x) {
-                for (int y = 0; y < ChunkSizeY; ++y) {
-                    for (int z = 0; z < ChunkSizeZ; ++z) {
-                        const auto blockType = blocks[x][y][z];
-                        if (blockType == Block::Type::AIR) {
-                            continue;
-                        }
-                        glm::vec3 blockPosition{x + m_pos.x * CHUNK_WIDTH, y, z + m_pos.z * ChunkSizeZ};
-                        for (const auto &face: Block::BlockFaces) {
-                            if (Block::TransparentBlocks.count(getBlockType(glm::ivec3{x, y, z}, face.faceDirection))) {
-                                const auto textureAtlasUv = Block::BlockMeshFaces.at(blockType)[static_cast<int>(face.
-                                    faceDirection)];
-                                for (auto vertex: face.vertices) {
-                                    trangles.emplace_back(vertex.position.x + blockPosition.x);
-                                    trangles.emplace_back(vertex.position.y + blockPosition.y);
-                                    trangles.emplace_back(vertex.position.z + blockPosition.z);
-                                    trangles.emplace_back((textureAtlasUv.first + vertex.uv[0]) * 16 / 512);
-                                    trangles.emplace_back((textureAtlasUv.second + vertex.uv[1]) * 16 / 256);
-                                    trangles.emplace_back(15);
-                                }
-                                for (auto idx: Block::Face::indices) {
-                                    indices.push_back(idx + offset);
-                                }
-                                offset += 4;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        state = static_cast<int>(chunkState::toBind);
-    }
 
     inline int mod(int a, int b) {
         return (a % b + b) % b;
     }
 
 
-    Block::Type *World::blockAt(glm::vec3 position) {
+    Block::Type *World::blockAt(glm::vec3 position) const {
         auto chunkPos = PositionToChunkPos(position);
         int x = mod(int(position.x), CHUNK_WIDTH);
         int y = int(position.y);
         int z = mod(int(position.z), CHUNK_WIDTH);
-
-        if (getChunk(chunkPos)) {
-            return ArrayGet(getChunk(chunkPos).get()->blocks, x, y, z);
+        if (m_chunkDate.count(chunkPos)) {
+            return m_chunkDate.at(chunkPos)->GetBlockPtr(x, y, z);
         }
         return nullptr;
     }
 
-    std::vector<std::shared_ptr<Chunk> > World::ChunksToDraw() const {
-        return chunksToDraw;
+    std::vector<std::pair<ChunkData *, ChunkPos> > World::ChunksToDraw() {
+        return m_chunksToDraw;
     }
 
 
@@ -142,54 +74,70 @@ namespace Mc {
         if (centerChunkPos == lastChunkPos)
             return;
 
-        chunksToDraw.clear();
+        m_chunksToDraw.clear();
         lastChunkPos = centerChunkPos;
 
         int createRadius = m_renderDistance + 1;
         for (int dx = -createRadius; dx <= createRadius; ++dx) {
             for (int dz = -createRadius; dz <= createRadius; ++dz) {
                 ChunkPos chunkPos{centerChunkPos.x + dx, centerChunkPos.z + dz};
-                if (!getChunk(chunkPos)) {
-                    std::array<Chunk *, 4> neighbourChunks{};
-                    if (chunks.count(ChunkPos{chunkPos.x, chunkPos.z - 1}) == 1) {
-                        neighbourChunks[static_cast<int>(ChunkDirection::FRONT)] = chunks.at(ChunkPos{
-                            chunkPos.x, chunkPos.z - 1
-                        }).get();
-                    }
-                    if (chunks.count(ChunkPos{chunkPos.x, chunkPos.z + 1}) == 1) {
-                        neighbourChunks[static_cast<int>(ChunkDirection::BACK)] = chunks.at(ChunkPos{
-                            chunkPos.x, chunkPos.z + 1
-                        }).get();
-                    }
-                    if (chunks.count(ChunkPos{chunkPos.x + 1, chunkPos.z}) == 1) {
-                        neighbourChunks[static_cast<int>(ChunkDirection::RIGHT)] = chunks.at(ChunkPos{
-                            chunkPos.x + 1, chunkPos.z
-                        }).get();
-                    }
-                    if (chunks.count(ChunkPos{chunkPos.x - 1, chunkPos.z}) == 1) {
-                        neighbourChunks[static_cast<int>(ChunkDirection::LEFT)] = chunks.at(ChunkPos{
-                            chunkPos.x - 1, chunkPos.z
-                        }).get();
-                    }
-                    chunks[chunkPos] = std::make_shared<Chunk>(chunkPos, neighbourChunks);
+                if (!m_chunkDate.contains(chunkPos)) {
+                    m_chunkDate[chunkPos] = std::make_unique<ChunkData>();
+                    m_terrainGenerator.FillChunk(*m_chunkDate[chunkPos], chunkPos);
                 }
-                chunksToDraw.push_back(chunks.at(chunkPos));
+                m_chunksToDraw.push_back({m_chunkDate.at(chunkPos).get(), chunkPos,});
             }
         }
     }
 
-    void World::updateChunks() {
-        auto centerChunkPos = PositionToChunkPos(m_position);
-        for (int dx: {-1, 0, 1}) {
-            for (int dz: {-1, 0, 1}) {
-                ChunkPos chunkPos{centerChunkPos.x + dx, centerChunkPos.z + dz};
-                if (auto chunk = getChunk(chunkPos)) {
-                    if (chunk->state == static_cast<int>(chunkState::toUpdate)) {
-                        chunk->updateChunk();
+    void World::SetChunkMesh(ChunkData *data, ChunkPos chunkPos) {
+        if (!data->isInited) { return; }
+        if (!m_chunkDate.contains({chunkPos.x + 1, chunkPos.z})) { return; }
+        if (!m_chunkDate.contains({chunkPos.x - 1, chunkPos.z})) { return; }
+        if (!m_chunkDate.contains({chunkPos.x, chunkPos.z + 1})) { return; }
+        if (!m_chunkDate.contains({chunkPos.x, chunkPos.z - 1})) { return; }
+        data->pendingIndices.clear();
+        data->pendingVertices.clear();
+
+        assert(data->pendingIndices.empty());
+        assert(data->pendingVertices.empty());
+        int offset = 0;
+        for (int x = 0; x < CHUNK_WIDTH; ++x) {
+            for (int y = 0; y < ChunkSizeY; ++y) {
+                for (int z = 0; z < ChunkSizeZ; ++z) {
+                    const auto blockType = data->GetBlockType(x, y, z);
+                    if (blockType == Block::Type::AIR) {
+                        continue;
+                    }
+                    glm::vec3 blockPosition{x + chunkPos.x * CHUNK_WIDTH, y, z + chunkPos.z * ChunkSizeZ};
+                    for (const auto &face: Block::BlockFaces) {
+                        auto directionVector = Mc::directionVector(face.faceDirection);
+                        int nx = x + directionVector.x;
+                        int ny = y + directionVector.y;
+                        int nz = z + directionVector.z;
+                        if (Block::TransparentBlocks.contains(data->GetBlockType(nx, ny, nz))) {
+                            const auto textureAtlasUv = Block::BlockMeshFaces.at(blockType)[static_cast<int>(face.
+                                faceDirection)];
+                            for (auto vertex: face.vertices) {
+                                data->pendingVertices.emplace_back(vertex.position.x + blockPosition.x);
+                                data->pendingVertices.emplace_back(vertex.position.y + blockPosition.y);
+                                data->pendingVertices.emplace_back(vertex.position.z + blockPosition.z);
+                                data->pendingVertices.emplace_back((textureAtlasUv.first + vertex.uv[0]) * 16 / 512);
+                                data->pendingVertices.emplace_back((textureAtlasUv.second + vertex.uv[1]) * 16 / 256);
+                                data->pendingVertices.emplace_back(15);
+                            }
+                            for (auto idx: Block::Face::indices) {
+                                data->pendingIndices.push_back(idx + offset);
+                            }
+                            offset += 4;
+                        }
                     }
                 }
             }
         }
+        data->isDirty = false;
+        data->meshReadyToUpload = true;
+        LOG_TRACE("set chunk mesh for chunk ({0}, {1})",chunkPos.x,chunkPos.z);
     }
 
     std::vector<ChunkPos> ChunkPosToReload(glm::vec3 vec) {
@@ -218,7 +166,7 @@ namespace Mc {
         }
 
         for (const auto &chunkPos: ChunkPosToReload(pos)) {
-            getChunk(chunkPos)->state = static_cast<int>(chunkState::toUpdate);
+            m_chunkDate[chunkPos]->isDirty = true;
         }
 
         SoundManager::Play(Block::BlockBreakSound.at(*blockAt(pos)));
@@ -226,7 +174,7 @@ namespace Mc {
         *blockAt(pos) = Block::Type::AIR;
     }
 
-    void World::PlaceBlock(glm::vec3 pos, Block::Type blockType) {
+    void World::PlaceBlock(glm::vec3 pos, Block::Type blockType) const {
         if (pos.y >= ChunkSizeY - 1) {
             LOG_WARN("reach height limit");
             return;
@@ -235,7 +183,7 @@ namespace Mc {
             LOG_WARN("bad placing block math");
         }
         for (const auto &chunkPos: ChunkPosToReload(pos)) {
-            getChunk(chunkPos)->state = static_cast<int>(chunkState::toUpdate);
+            m_chunkDate.at(chunkPos)->isDirty = true;
         }
         SoundManager::Play(Block::BlockPlaceSound.at(blockType));
         LOG_TRACE("place {0} at {1}", blockType, pos);
@@ -252,43 +200,31 @@ namespace Mc {
         for (int dist = 0; dist <= maxDist; ++dist) {
             for (int dx = -createRadius; dx <= createRadius; ++dx) {
                 for (int dz = -createRadius; dz <= createRadius; ++dz) {
-                    if (abs(dx) + abs(dz) != dist) continue; // tylko obecna “warstwa”
-
-                    ChunkPos chunkPos{centerChunkPos.x + dx, centerChunkPos.z + dz};
-                    if (auto chunk = getChunk(chunkPos)) {
-                        if (chunk->state == static_cast<int>(chunkState::toInit)) {
-                            m_terrainGenerator.FillChunk(*chunk);
-                        }
-                    }
-                }
-            }
-        }
-
-        for (int dist = 0; dist <= maxDist; ++dist) {
-            for (int dx = -renderRadius; dx <= renderRadius; ++dx) {
-                for (int dz = -renderRadius; dz <= renderRadius; ++dz) {
                     if (abs(dx) + abs(dz) != dist) continue;
-
                     ChunkPos chunkPos{centerChunkPos.x + dx, centerChunkPos.z + dz};
-                    if (auto chunk = getChunk(chunkPos)) {
-                        if (chunk->state == static_cast<int>(chunkState::toReload)) {
-                            chunk->reloadChunk();
+                    if (auto it = m_chunkDate.find(chunkPos); it != m_chunkDate.end()) {
+                        if (!it->second->isInited) {
+                            m_terrainGenerator.FillChunk(*it->second, chunkPos);
                         }
                     }
                 }
             }
         }
-    }
 
-    void World::addChunk(ChunkPos chunkPos, std::shared_ptr<Chunk> chunk) {
-        std::unique_lock lock(chunksMutex);
-        chunks[chunkPos] = std::move(chunk);
-    }
-
-    std::shared_ptr<Chunk> World::getChunk(ChunkPos chunkPos) {
-        std::shared_lock lock(chunksMutex);
-        auto it = chunks.find(chunkPos);
-        if (it != chunks.end()) return it->second;
-        return nullptr;
+        createRadius = renderRadius ;
+        maxDist = createRadius;
+        for (int dist = 0; dist <= maxDist; ++dist) {
+            for (int dx = -createRadius; dx <= createRadius; ++dx) {
+                for (int dz = -createRadius; dz <= createRadius; ++dz) {
+                    if (abs(dx) + abs(dz) != dist) continue;
+                    ChunkPos chunkPos{centerChunkPos.x + dx, centerChunkPos.z + dz};
+                    if (auto it = m_chunkDate.find(chunkPos); it != m_chunkDate.end()) {
+                        if (it->second->isDirty) {
+                            SetChunkMesh(m_chunkDate[chunkPos].get(), chunkPos);
+                        }
+                    }
+                }
+            }
+        }
     }
 }
