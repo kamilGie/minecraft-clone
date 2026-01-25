@@ -8,6 +8,7 @@
 #include <glm/glm.hpp>
 
 #include "GameDefines.h"
+#include "imgui.h"
 #include "glm/ext/matrix_clip_space.hpp"
 
 namespace Mc {

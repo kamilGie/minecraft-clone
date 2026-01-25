@@ -25,7 +25,9 @@ set(SOURCES
 
 add_executable(App
         Source/Physics/Physics.cpp
-        Source/Physics/Physics.h)
+        Source/Physics/Physics.h
+        Source/TerrainGenerator.cpp
+        Source/TerrainGenerator.h)
 
 target_sources(App PRIVATE ${SOURCES})
 

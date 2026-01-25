@@ -6,6 +6,7 @@
 
 #include <shared_mutex>
 
+#include "TerrainGenerator.h"
 #include "Core/Renderer/IndexBuffer.h"
 #include "Type.h"
 #include "Core/Renderer/VertexArray.h"
@@ -32,6 +33,17 @@ namespace Mc {
         }
     };
 
+    struct ChunkData {
+        std::array<std::array<std::array<Block::Type, ChunkSizeZ>, ChunkSizeY>, CHUNK_WIDTH> blocks{};
+        bool isDirty = false;
+        bool hasMesh = false;
+
+        std::vector<float> pendingVertices;
+        std::vector<unsigned int> pendingIndices;
+
+        std::atomic<bool> meshReadyToUpload = false;
+    };
+
     struct ChunkPosHash {
         size_t operator()(const ChunkPos &p) const noexcept {
             return std::hash<int>()(p.x) ^ (std::hash<int>()(p.z) << 1);
@@ -51,13 +63,9 @@ namespace Mc {
 
         Chunk(ChunkPos chunk_pos, std::array<Chunk *, 4> neighbours);
 
-        void init();
-
         std::vector<unsigned int> indices;
         std::vector<float> trangles;
         std::array<Chunk *, 4> m_neighbours;
-
-        void Bind();
 
         ChunkPos m_pos;
         std::array<std::array<std::array<Block::Type, ChunkSizeZ>, ChunkSizeY>, CHUNK_WIDTH> blocks{};
@@ -70,8 +78,6 @@ namespace Mc {
     };
 
 
-
-
     class World {
     public:
         Block::Type *blockAt(glm::vec3 position);
@@ -82,10 +88,10 @@ namespace Mc {
 
         void updateChunks();
 
-        void BreakBlock(const glm::vec3& pos, float m_damaging_time);
+        void BreakBlock(const glm::vec3 &pos, float m_damaging_time);
 
 
-        void PlaceBlock( glm::vec3 blockPos, Block::Type blockType);
+        void PlaceBlock(glm::vec3 blockPos, Block::Type blockType);
 
         std::atomic<glm::vec3> m_position{glm::vec3(0.0f, 0.0f, 0.0f)};
         int m_renderDistance{10};
@@ -98,6 +104,7 @@ namespace Mc {
         std::shared_ptr<Chunk> getChunk(ChunkPos chunkPos);
 
     private:
+        TerrainGenerator m_terrainGenerator;
         ChunkPos lastChunkPos{-9999, -9999};
         std::shared_mutex chunksMutex;
         std::unordered_map<ChunkPos, std::shared_ptr<Chunk>, ChunkPosHash> chunks;

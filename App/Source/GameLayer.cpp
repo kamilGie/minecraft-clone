@@ -158,17 +158,18 @@ namespace Mc {
         shader.SetUniformLocationMat4("u_MVP", mvp);
 
         m_world.renderChunks(m_player.position());
-        for (const auto &chunksToRender: m_world.ChunksToDraw()) {
-            if (chunksToRender->state == static_cast<int>(chunkState::toBind)) {
-                m_chunksVao.emplace(chunksToRender->m_pos, std::make_unique<ChunkVertexArray>());
-                m_chunksVao.at(chunksToRender->m_pos)->UpdateMesh(chunksToRender->trangles, chunksToRender->indices);
-                chunksToRender->state = static_cast<int>(chunkState::toDraw);
+        for (const auto &chunk: m_world.ChunksToDraw()) {
+            if (chunk->state == static_cast<int>(chunkState::toBind)) {
+                auto [it, inserted] = m_chunksVao.try_emplace(chunk->m_pos, nullptr);
+                if (inserted) it->second = std::make_unique<ChunkVertexArray>();
+                it->second->UpdateMesh(chunk->trangles, chunk->indices);
+                chunk->state = static_cast<int>(chunkState::toDraw);
             }
-            if (chunksToRender->state == static_cast<int>(chunkState::toDraw) || chunksToRender->state == static_cast<
-                    int>(chunkState::toUpdate)) {
-                shader.Bind();
-                m_chunksVao.at(chunksToRender->m_pos)->Bind();
-                glDrawElements(GL_TRIANGLES, m_chunksVao.at(chunksToRender->m_pos)->GetIndexBuffer().GetCount(), GL_UNSIGNED_INT, nullptr);
+            if (auto it = m_chunksVao.find(chunk->m_pos); it != m_chunksVao.end()) {
+                if (auto &vao = it->second; vao->GetIndexBuffer().GetCount() > 0) {
+                    vao->Bind();
+                    glDrawElements(GL_TRIANGLES, vao->GetIndexBuffer().GetCount(), GL_UNSIGNED_INT, nullptr);
+                }
             }
         }
 
@@ -259,6 +260,7 @@ namespace Mc {
     }
 
     void GameLayer::OnImGuiRender() {
+        ImGui::Text("FPS: %.1f", ImGui::GetIO().Framerate);
         m_player.OnImGuiRender();
         ImGui::SliderInt("render distance", &m_world.m_renderDistance, 1, 64);
     }
