@@ -2,7 +2,7 @@
 #include "World.h"
 #include "Core/Log/Log.h"
 
-void Mc::TerrainGenerator::FillChunk(ChunkData &data, const ChunkPos &chunkPos) {
+void Mc::TerrainGenerator::FillChunk(ChunkData &data, const ChunkPos &chunkPos) const {
     // --- USTAWIENIA ---
     const int WATER_LEVEL = 62;
     const float BASE_HEIGHT = 68.0f; // Trochę wyżej, żeby było więcej lądu
@@ -141,6 +141,5 @@ void Mc::TerrainGenerator::FillChunk(ChunkData &data, const ChunkPos &chunkPos) 
         }
     }
     data.isDirty=true;
-    data.isInited=true;
     LOG_TRACE("filled chunk blocks for chunk ({0}, {1})",chunkPos.x,chunkPos.z);
 }

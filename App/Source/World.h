@@ -10,9 +10,6 @@ namespace Mc {
     constexpr int CHUNK_WIDTH = 16;
     constexpr int ChunkSizeY = 256;
     constexpr int ChunkSizeZ = 16;
-    constexpr int ChunksCountX = 10;
-    constexpr int ChunksCountZ = 10;
-
 
     struct ChunkPos {
         int x, z;
@@ -29,15 +26,16 @@ namespace Mc {
     struct ChunkData {
         std::array<Block::Type, CHUNK_WIDTH * CHUNK_WIDTH * ChunkSizeY> blocks{};
         bool isDirty = false;
-        bool isInited = false;
 
         std::vector<float> pendingVertices{};
         std::vector<unsigned int> pendingIndices{};
 
         std::atomic<bool> meshReadyToUpload = false;
 
-        void SetBlockType(int x,int y,int z,Block::Type);
+        void SetBlockType(int x, int y, int z, Block::Type);
+
         Block::Type GetBlockType(int x, int y, int z) const;
+
         Block::Type *GetBlockPtr(int x, int y, int z);
     };
 
@@ -47,23 +45,15 @@ namespace Mc {
         }
     };
 
-    enum class chunkState {
-        toInit,
-        toReload,
-        toBind,
-        toDraw,
-        toUpdate
-    };
-
     class World {
     public:
         Block::Type *blockAt(glm::vec3 position) const;
 
-        std::vector<std::pair< ChunkData*,ChunkPos>> ChunksToDraw();
+        std::vector<std::pair<ChunkData *, ChunkPos> > ChunksToDraw();
 
         void renderChunks(glm::vec3 position);
 
-        void SetChunkMesh(ChunkData* chunkData, ChunkPos chunkPos);
+        void SetChunkMesh(ChunkData *chunkData, ChunkPos chunkPos);
 
         void BreakBlock(const glm::vec3 &pos, float m_damaging_time);
 
@@ -79,6 +69,6 @@ namespace Mc {
         TerrainGenerator m_terrainGenerator;
         ChunkPos lastChunkPos{-9999, -9999};
         std::unordered_map<ChunkPos, std::unique_ptr<ChunkData>, ChunkPosHash> m_chunkDate;
-        std::vector<std::pair<ChunkData*, ChunkPos>> m_chunksToDraw{};
+        std::vector<std::pair<ChunkData *, ChunkPos> > m_chunksToDraw{};
     };
 }

@@ -2,13 +2,9 @@
 #include "World.h"
 #include "Utils/directionVector.h"
 #include "Utils/PositionTo.h"
-#include "SimplexNoise.h"
-#include "Core/Renderer/IndexBuffer.h"
-#include "Core/Renderer/VertexArray.h"
 #include "Core/Utils/arrayGet.h"
 #include "glm/common.hpp"
 #define GLM_ENABLE_EXPERIMENTAL
-#include <ranges>
 
 #include "Core/Log/Log.h"
 #include "glm/gtx/dual_quaternion.hpp"
@@ -53,11 +49,14 @@ namespace Mc {
 
 
     Block::Type *World::blockAt(glm::vec3 position) const {
-        auto chunkPos = PositionToChunkPos(position);
-        int x = mod(int(position.x), CHUNK_WIDTH);
         int y = int(position.y);
+        if (y < 0 && y >= ChunkSizeY) {
+            return nullptr;
+        }
+        const auto chunkPos = PositionToChunkPos(position);
+        int x = mod(int(position.x), CHUNK_WIDTH);
         int z = mod(int(position.z), CHUNK_WIDTH);
-        if (m_chunkDate.count(chunkPos)) {
+        if (m_chunkDate.contains(chunkPos)) {
             return m_chunkDate.at(chunkPos)->GetBlockPtr(x, y, z);
         }
         return nullptr;
@@ -71,19 +70,18 @@ namespace Mc {
     void World::renderChunks(glm::vec3 position) {
         auto centerChunkPos = PositionToChunkPos(position);
         m_position = position;
-        if (centerChunkPos == lastChunkPos)
+        if (centerChunkPos == lastChunkPos && !m_chunksToDraw.empty())
             return;
 
         m_chunksToDraw.clear();
         lastChunkPos = centerChunkPos;
 
-        int createRadius = m_renderDistance + 1;
+        const int createRadius = m_renderDistance + 1;
         for (int dx = -createRadius; dx <= createRadius; ++dx) {
             for (int dz = -createRadius; dz <= createRadius; ++dz) {
                 ChunkPos chunkPos{centerChunkPos.x + dx, centerChunkPos.z + dz};
                 if (!m_chunkDate.contains(chunkPos)) {
-                    m_chunkDate[chunkPos] = std::make_unique<ChunkData>();
-                    m_terrainGenerator.FillChunk(*m_chunkDate[chunkPos], chunkPos);
+                    continue;
                 }
                 m_chunksToDraw.push_back({m_chunkDate.at(chunkPos).get(), chunkPos,});
             }
@@ -91,13 +89,10 @@ namespace Mc {
     }
 
     void World::SetChunkMesh(ChunkData *data, ChunkPos chunkPos) {
-        if (!data->isInited) { return; }
         if (!m_chunkDate.contains({chunkPos.x + 1, chunkPos.z})) { return; }
         if (!m_chunkDate.contains({chunkPos.x - 1, chunkPos.z})) { return; }
         if (!m_chunkDate.contains({chunkPos.x, chunkPos.z + 1})) { return; }
         if (!m_chunkDate.contains({chunkPos.x, chunkPos.z - 1})) { return; }
-        data->pendingIndices.clear();
-        data->pendingVertices.clear();
 
         assert(data->pendingIndices.empty());
         assert(data->pendingVertices.empty());
@@ -111,11 +106,12 @@ namespace Mc {
                     }
                     glm::vec3 blockPosition{x + chunkPos.x * CHUNK_WIDTH, y, z + chunkPos.z * ChunkSizeZ};
                     for (const auto &face: Block::BlockFaces) {
-                        auto directionVector = Mc::directionVector(face.faceDirection);
-                        int nx = x + directionVector.x;
-                        int ny = y + directionVector.y;
-                        int nz = z + directionVector.z;
-                        if (Block::TransparentBlocks.contains(data->GetBlockType(nx, ny, nz))) {
+                        const auto neighboutBlockPos = blockPosition + directionVector(face.faceDirection);
+                        if (neighboutBlockPos.y < 0 || neighboutBlockPos.y >= ChunkSizeY) {
+                            continue;
+                        }
+                        const auto nblock = blockAt(neighboutBlockPos);
+                        if (Block::TransparentBlocks.contains(*nblock)) {
                             const auto textureAtlasUv = Block::BlockMeshFaces.at(blockType)[static_cast<int>(face.
                                 faceDirection)];
                             for (auto vertex: face.vertices) {
@@ -137,7 +133,7 @@ namespace Mc {
         }
         data->isDirty = false;
         data->meshReadyToUpload = true;
-        LOG_TRACE("set chunk mesh for chunk ({0}, {1})",chunkPos.x,chunkPos.z);
+        LOG_TRACE("set chunk mesh for chunk ({0}, {1})", chunkPos.x, chunkPos.z);
     }
 
     std::vector<ChunkPos> ChunkPosToReload(glm::vec3 vec) {
@@ -192,32 +188,27 @@ namespace Mc {
 
 
     void World::ChunkGeneratingAndRendering() {
-        auto centerChunkPos = PositionToChunkPos(m_position);
-        int renderRadius = m_renderDistance + 1;
-
-        int createRadius = renderRadius + 1;
-        int maxDist = createRadius;
-        for (int dist = 0; dist <= maxDist; ++dist) {
-            for (int dx = -createRadius; dx <= createRadius; ++dx) {
-                for (int dz = -createRadius; dz <= createRadius; ++dz) {
-                    if (abs(dx) + abs(dz) != dist) continue;
-                    ChunkPos chunkPos{centerChunkPos.x + dx, centerChunkPos.z + dz};
-                    if (auto it = m_chunkDate.find(chunkPos); it != m_chunkDate.end()) {
-                        if (!it->second->isInited) {
-                            m_terrainGenerator.FillChunk(*it->second, chunkPos);
-                        }
-                    }
+        auto [x, z] = PositionToChunkPos(m_position);
+        int createRadius = m_renderDistance + 1;
+        for (int dx = -createRadius; dx <= createRadius; ++dx) {
+            for (int dz = -createRadius; dz <= createRadius; ++dz) {
+                ChunkPos chunkPos{x + dx, z + dz};
+                if (!m_chunkDate.contains(chunkPos)) {
+                    m_chunkDate[chunkPos] = std::make_unique<ChunkData>();
+                    m_terrainGenerator.FillChunk(*m_chunkDate[chunkPos], chunkPos);
                 }
             }
         }
 
-        createRadius = renderRadius ;
+        const int renderRadius = m_renderDistance + 1;
+        int maxDist = createRadius;
+        createRadius = renderRadius;
         maxDist = createRadius;
         for (int dist = 0; dist <= maxDist; ++dist) {
             for (int dx = -createRadius; dx <= createRadius; ++dx) {
                 for (int dz = -createRadius; dz <= createRadius; ++dz) {
                     if (abs(dx) + abs(dz) != dist) continue;
-                    ChunkPos chunkPos{centerChunkPos.x + dx, centerChunkPos.z + dz};
+                    ChunkPos chunkPos{x + dx, z + dz};
                     if (auto it = m_chunkDate.find(chunkPos); it != m_chunkDate.end()) {
                         if (it->second->isDirty) {
                             SetChunkMesh(m_chunkDate[chunkPos].get(), chunkPos);

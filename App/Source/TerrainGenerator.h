@@ -13,6 +13,6 @@ namespace Mc {
         SimplexNoise noisePeaks;
     public:
         explicit TerrainGenerator(int seed=0) {}
-        void FillChunk(Mc::ChunkData &data, const ChunkPos& chunkPos);
+        void FillChunk(Mc::ChunkData &data, const ChunkPos& chunkPos) const;
     };
 }
