@@ -18,16 +18,6 @@ class ChunkVertexArray;
 
 namespace Mc {
 
-    class Clouds {
-    public:
-        Clouds();
-
-        glm::vec3 m_position{0.f, 0.0f, 0.f};
-        std::shared_ptr<VertexArray> vao;
-        std::shared_ptr<VertexBuffer> vb;
-        std::shared_ptr<IndexBuffer> ib;
-    };
-
     class GameLayer : public Core::Layer {
     public:
         GameLayer();
@@ -62,8 +52,6 @@ namespace Mc {
 
         std::unordered_map<ChunkPos,std::unique_ptr<ChunkVertexArray>,ChunkPosHash> m_chunksVao;
 
-        Clouds clouds;
-
         std::thread renderChunkWorker;
         std::atomic_bool running = true;
 
@@ -72,8 +60,6 @@ namespace Mc {
         Shader shader;
         Shader shaderOutline;
         Player m_player;
-        Shader shaderClouds;
         Texture texture{RESOURCES_PATH "textureAtlas.png"};
-        Texture textureClouds{RESOURCES_PATH "minecraft/assets/minecraft/textures/environment/clouds.png"};
     };
 }

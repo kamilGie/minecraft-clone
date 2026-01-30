@@ -15,39 +15,11 @@
 #include "Core/Renderer/ChunkVertexArray.h"
 
 namespace Mc {
-    std::vector<float> verticesCloud = {
-        1, 0, 0, 1, 1,
-        0, 0, 0, 0, 1,
-        0, 0, 1, 0, 0,
-        1, 0, 1, 1, 0
-    };
-
-
-    std::vector<unsigned int> indicesClouds = {
-        0, 2, 1, 0, 3, 2
-    };
-
-
-    Clouds::Clouds() {
-        VertexBufferLayout layout;
-        layout.Push<float>(3);
-        layout.Push<float>(2);
-        vao = std::make_unique<VertexArray>();
-        vb = std::make_unique<VertexBuffer>(verticesCloud.size());
-        ib = std::make_unique<IndexBuffer>(indicesClouds.data(), 6);
-        vb->subData(verticesCloud.data(), 0, verticesCloud.size());
-        vao->addLayout(*vb, layout);
-    }
-
     GameLayer::GameLayer() {
         InitAudioDevice();
 
         shaderOutline.loadShaderProgramFromFile(SHADERS_PATH "outline.vert", SHADERS_PATH"outline.frag");
 
-        shaderClouds.loadShaderProgramFromFile(SHADERS_PATH "clouds.vert", SHADERS_PATH"clouds.frag");
-        shaderClouds.Bind();
-        textureClouds.Bind(1);
-        shaderClouds.SetUniformLocationi("u_texture", 1);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
 
@@ -175,26 +147,6 @@ namespace Mc {
             m_selectionBox.Bind();
             glDrawElements(GL_LINES, m_selectionBox.GetCount() * sizeof(unsigned), GL_UNSIGNED_INT, nullptr);
         }
-
-
-        glm::mat4 modelClouds = glm::translate(glm::mat4(1.0f),
-                                               glm::vec3(m_player.position().x - 1000.0f, CHUNK_HEIGHT,
-                                                         m_player.position().z - 1000.0f));
-        modelClouds = glm::scale(modelClouds, glm::vec3(2000.0f, 1.0f, 2000.0f));
-
-        glm::mat4 mvpClouds = proj * view * modelClouds;
-
-        shaderClouds.Bind();
-
-        shaderClouds.SetUniformLocationMat4("u_MVP", mvpClouds);
-        shaderClouds.SetUniformLocation("u_Time", Core::Application::Get().GetTime());
-
-        const glm::vec3 pos = m_player.position();
-        shaderClouds.SetUniformLocationFloat3("u_Offset", pos.x, pos.y, pos.z);
-
-        clouds.vao->Bind();
-        clouds.ib->Bind();
-        glDrawElements(GL_TRIANGLES, clouds.ib->GetCount(), GL_UNSIGNED_INT, nullptr);
     }
 
     void GameLayer::OnEvent(Core::Event &event) {
