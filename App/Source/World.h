@@ -6,6 +6,7 @@
 #include "TerrainGenerator.h"
 #include "Type.h"
 #include "glm/vec3.hpp"
+#include <boost/asio/thread_pool.hpp>
 
 namespace Mc {
     constexpr int CHUNK_WIDTH = 16;
@@ -21,6 +22,27 @@ namespace Mc {
 
         bool operator==(const ChunkPos &o) const { return x == o.x && z == o.z; }
         bool operator!=(const ChunkPos &o) const { return x != o.x || z != o.z; }
+    };
+
+
+    struct ChunkMeshResult {
+        std::vector<float> vertices;
+        std::vector<unsigned int> indices;
+        ChunkPos pos;
+    };
+
+    struct ChunkMeshTask {
+        ChunkPos pos;
+
+        std::array<Block::Type, CHUNK_VOLUME> centerBlocks;
+
+        std::array<Block::Type, CHUNK_VOLUME> left;
+        std::array<Block::Type, CHUNK_VOLUME> right;
+        std::array<Block::Type, CHUNK_VOLUME> front;
+        std::array<Block::Type, CHUNK_VOLUME> back;
+
+        // Wynik działania workera (tu zapisze wierzchołki)
+        std::shared_ptr<ChunkMeshResult> result;
     };
 
     struct ChunkPosHash {
@@ -76,8 +98,13 @@ namespace Mc {
     private:
         bool SetChunkMesh(ChunkData *chunkData, ChunkPos chunkPos);
 
+        void ProcessFinishedMeshes();
+
         TerrainGenerator m_terrainGenerator;
         ChunkPos lastChunkPos{-9999, -9999};
+        boost::asio::thread_pool m_threadPool;
+        std::mutex m_resultsMutex;
+        std::vector<std::shared_ptr<ChunkMeshResult>> m_meshResults;
 
         mutable std::shared_mutex m_worldMutex;
         std::unordered_map<ChunkPos, std::unique_ptr<ChunkData>, ChunkPosHash> m_chunkData;

@@ -120,6 +120,15 @@ namespace Mc {
         return true;
     }
 
+    void World::ProcessFinishedMeshes() {
+        std::lock_guard lock(m_resultsMutex);
+        for (auto & res : m_meshResults) {
+            m_chunkData[res->pos]->pendingIndices = res->indices;
+            m_chunkData[res->pos]->pendingVertices = res->vertices;
+        }
+        m_meshResults.clear();
+    }
+
     void World::fillOffset() {
         const int renderDist = m_renderDistance.load();
 

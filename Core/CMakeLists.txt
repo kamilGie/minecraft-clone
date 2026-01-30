@@ -50,7 +50,8 @@ set(SOURCES
 )
 
 add_library(Core STATIC
-        Source/Core/Renderer/ChunkVertexArray.h)
+        Source/Core/Renderer/ChunkVertexArray.h
+        Source/Core/Utils/AsyncQueue.h)
 
 target_sources(Core PRIVATE ${SOURCES})
 
@@ -66,6 +67,7 @@ target_link_libraries(Core glad)
 target_link_libraries(Core glm)
 target_link_libraries(Core imgui)
 target_link_libraries(Core spdlog::spdlog)
+target_link_libraries(Core Boost::asio)
 
 target_include_directories(Core PUBLIC "Source" "vendor")
 target_include_directories(Core PUBLIC "Source" "vendor/stb")

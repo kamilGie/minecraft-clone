@@ -103,3 +103,20 @@ if (NOT spdlog_FOUND)
 endif ()
 
 set_target_properties(spdlog PROPERTIES FOLDER "Dependencies")
+
+# boost
+find_package(Boost 1.84.0 QUIET CONFIG)
+if (NOT Boost_FOUND)
+    set(BOOST_INCLUDE_LIBRARIES asio)
+    set(BOOST_ENABLE_CMAKE ON)
+    FetchContent_Declare(
+            Boost
+            DOWNLOAD_EXTRACT_TIMESTAMP OFF
+            URL https://github.com/boostorg/boost/releases/download/boost-1.84.0/boost-1.84.0.tar.xz
+    )
+    FetchContent_GetProperties(Boost)
+    if (NOT Boost_POPULATED)
+        set(FETCHCONTENT_QUIET NO)
+        FetchContent_MakeAvailable(Boost)
+    endif ()
+endif ()
