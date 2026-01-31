@@ -27,19 +27,6 @@ namespace Mc {
         shader.Bind();
         texture.Bind();
         shader.SetUniformLocationi("u_texture", 0);
-
-        renderChunkWorker = std::thread([&] {
-            while (running) {
-                m_world.ChunkGeneratingLoop();
-                std::this_thread::sleep_for(std::chrono::milliseconds(1));
-            }
-        });
-    }
-
-    GameLayer::~GameLayer() {
-        running = false;
-        if (renderChunkWorker.joinable())
-            renderChunkWorker.join();
     }
 
     void GameLayer::OnUpdate(float deltaTime) {
@@ -118,6 +105,7 @@ namespace Mc {
         texture.Bind();
         shader.SetUniformLocationMat4("u_MVP", mvp);
         m_world.RenderChunksLogic(m_player.position());
+        m_world.UpdateChunkLoading(m_player.position());
         std::vector<std::pair<ChunkData *, ChunkPos> > chunksToDraw;
         m_world.GetChunksToDraw(chunksToDraw);
         for (const auto &[chunk,chunkPos]: chunksToDraw) {

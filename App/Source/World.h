@@ -8,6 +8,8 @@
 #include "glm/vec3.hpp"
 #include <boost/asio/thread_pool.hpp>
 
+#include "Core/Utils/AsyncQueue.h"
+
 namespace Mc {
     constexpr int CHUNK_WIDTH = 16;
     constexpr int CHUNK_HEIGHT = 256;
@@ -30,6 +32,7 @@ namespace Mc {
         std::vector<unsigned int> indices;
         ChunkPos pos;
     };
+
 
     struct ChunkMeshTask {
         ChunkPos pos;
@@ -54,13 +57,13 @@ namespace Mc {
     };
 
     struct ChunkData {
-        ChunkData() {
+        explicit ChunkData() {
             pendingVertices.reserve(2000);
             pendingIndices.reserve(1000);
+
         }
 
-
-        std::atomic<bool> isDirty = false;
+        std::atomic<bool> isInited = false;
         std::atomic<bool> meshReadyToUpload = false;
 
         std::vector<float> pendingVertices{};
@@ -70,13 +73,26 @@ namespace Mc {
 
         Block::Type GetBlockType(int x, int y, int z) const;
 
-    private:
         std::array<Block::Type, CHUNK_VOLUME> blocks{};
+    private:
+    };
+
+    struct GeneratedChunkData {
+        ChunkPos pos{};
+        std::array<Block::Type, CHUNK_VOLUME> blocks{};
+        void SetBlockType(int x, int y, int z, Block::Type);
+        [[nodiscard]] Block::Type GetBlockType(int x, int y, int z) const;
+    };
+
+    struct ChunkSnapshot {
+        GeneratedChunkData center;
+        GeneratedChunkData left, right, front, back;
     };
 
     class World {
     public:
         Block::Type GetBlockType(glm::vec3 position) const;
+        World();
 
         void SetBlockType(glm::vec3 position, Block::Type newType);
 
@@ -88,23 +104,21 @@ namespace Mc {
 
         void PlaceBlock(const glm::vec3 &pos, Block::Type blockType);
 
-        void ChunkGeneratingLoop();
-
         std::atomic<glm::ivec2> m_mainChunkPos{glm::ivec2(0, 0)};
         std::atomic<int> m_renderDistance{10};
 
         void OnImGuiRender();
-
+        void UpdateChunkLoading(glm::vec3 position);
     private:
-        bool SetChunkMesh(ChunkData *chunkData, ChunkPos chunkPos);
-
-        void ProcessFinishedMeshes();
+        static ChunkMeshResult SetChunkMesh( GeneratedChunkData  blocks, std::array<GeneratedChunkData , 4> nblocks);
 
         TerrainGenerator m_terrainGenerator;
         ChunkPos lastChunkPos{-9999, -9999};
-        boost::asio::thread_pool m_threadPool;
-        std::mutex m_resultsMutex;
-        std::vector<std::shared_ptr<ChunkMeshResult>> m_meshResults;
+
+        boost::asio::thread_pool m_threadPool{2};
+        AsyncQueue<std::unique_ptr<ChunkMeshResult>> m_meshResults;
+        AsyncQueue<ChunkPos> m_dirtyChunks;
+        AsyncQueue<std::unique_ptr<GeneratedChunkData>> m_generatedChunks;
 
         mutable std::shared_mutex m_worldMutex;
         std::unordered_map<ChunkPos, std::unique_ptr<ChunkData>, ChunkPosHash> m_chunkData;

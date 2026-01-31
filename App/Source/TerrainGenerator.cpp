@@ -2,7 +2,7 @@
 #include "World.h"
 #include "Core/Log/Log.h"
 
-void Mc::TerrainGenerator::FillChunk(ChunkData &data, const ChunkPos &chunkPos) const {
+void Mc::TerrainGenerator::FillChunk(GeneratedChunkData& data) const {
     // --- USTAWIENIA ---
     const int WATER_LEVEL = 62;
     const float BASE_HEIGHT = 68.0f; // Trochę wyżej, żeby było więcej lądu
@@ -15,7 +15,7 @@ void Mc::TerrainGenerator::FillChunk(ChunkData &data, const ChunkPos &chunkPos) 
     const float scaleRavine = 0.005f; // Rzadkość wejść do jaskiń
     const float scaleOre = 0.1f; // Gęsty szum dla rud
 
-    glm::vec3 world_pos = {chunkPos.x * CHUNK_WIDTH, 0.0f, chunkPos.z * CHUNK_WIDTH};
+    glm::vec3 world_pos = {data.pos.x * CHUNK_WIDTH, 0.0f, data.pos.z * CHUNK_WIDTH};
 
     for (int x = 0; x < CHUNK_WIDTH; ++x) {
         for (int z = 0; z < CHUNK_WIDTH; ++z) {
@@ -140,6 +140,5 @@ void Mc::TerrainGenerator::FillChunk(ChunkData &data, const ChunkPos &chunkPos) 
             }
         }
     }
-    data.isDirty = true;
-    LOG_TRACE("filled chunk blocks for chunk ({0}, {1})", chunkPos.x, chunkPos.z);
+    LOG_TRACE("filled chunk blocks for chunk ({0}, {1})", data.pos.x, data.pos.z);
 }

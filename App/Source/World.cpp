@@ -4,6 +4,7 @@
 #include "Utils/PositionTo.h"
 #include "Core/Utils/arrayGet.h"
 #include "glm/common.hpp"
+#include "boost/asio/post.hpp"
 #define GLM_ENABLE_EXPERIMENTAL
 
 #include "Core/Log/Log.h"
@@ -35,6 +36,20 @@ namespace Mc {
         return blocks[x + z * CHUNK_WIDTH + y * CHUNK_AREA];
     }
 
+    void GeneratedChunkData::SetBlockType(int x, int y, int z, const Block::Type newType) {
+        assert(x >= 0 && x < CHUNK_WIDTH);
+        assert(y >= 0 && y < CHUNK_HEIGHT);
+        assert(z >= 0 && z < CHUNK_WIDTH);
+        blocks[x + z * CHUNK_WIDTH + y * CHUNK_AREA] = newType;
+    }
+
+    Block::Type GeneratedChunkData::GetBlockType(int x, int y, int z) const {
+        if (y < 0 || y >= CHUNK_HEIGHT) { return Block::Type::AIR; }
+        assert(x >= 0 && x < CHUNK_WIDTH);
+        assert(z >= 0 && z < CHUNK_WIDTH);
+        return blocks[x + z * CHUNK_WIDTH + y * CHUNK_AREA];
+    }
+
     Block::Type World::GetBlockType(glm::vec3 position) const {
         ChunkPos chunkPos = PositionToChunkPos(position);
 
@@ -42,72 +57,53 @@ namespace Mc {
         int z = fast_mod(static_cast<int>(std::floor(position.z)));
         int y = static_cast<int>(position.y);
 
-        std::shared_lock lock(m_worldMutex);
-
         if (auto it = m_chunkData.find(chunkPos); it != m_chunkData.end()) {
             return it->second->GetBlockType(x, y, z);
         }
         return Block::Type::AIR;
     }
 
+    World::World() {
+        fillOffset();
+    }
 
-    bool World::SetChunkMesh(ChunkData *data, ChunkPos chunkPos) {
-        ChunkData *neighbors[4] = {nullptr, nullptr, nullptr, nullptr};
-        // 0: Left (-x), 1: Right (+x), 2: Front (-z), 3: Back (+z)
 
-        {
-            std::shared_lock lock(m_worldMutex);
-            auto itL = m_chunkData.find({chunkPos.x - 1, chunkPos.z});
-            if (itL != m_chunkData.end()) neighbors[0] = itL->second.get();
-
-            auto itR = m_chunkData.find({chunkPos.x + 1, chunkPos.z});
-            if (itR != m_chunkData.end()) neighbors[1] = itR->second.get();
-
-            auto itF = m_chunkData.find({chunkPos.x, chunkPos.z - 1});
-            if (itF != m_chunkData.end()) neighbors[2] = itF->second.get();
-
-            auto itB = m_chunkData.find({chunkPos.x, chunkPos.z + 1});
-            if (itB != m_chunkData.end()) neighbors[3] = itB->second.get();
-        }
-
-        if (!neighbors[0] || !neighbors[1] || !neighbors[2] || !neighbors[3]) return false;
-
-        data->pendingIndices.clear();
-        data->pendingVertices.clear();
-
+    ChunkMeshResult World::SetChunkMesh(GeneratedChunkData blocks, std::array<GeneratedChunkData, 4> nblocks) {
         auto getBlockFast = [&](int x, int y, int z) -> Block::Type {
             if (y < 0 || y >= CHUNK_HEIGHT) return Block::Type::AIR;
 
-            if (x < 0) return neighbors[0]->GetBlockType(CHUNK_WIDTH - 1, y, z);
-            if (x >= CHUNK_WIDTH) return neighbors[1]->GetBlockType(0, y, z);
-            if (z < 0) return neighbors[2]->GetBlockType(x, y, CHUNK_WIDTH - 1);
-            if (z >= CHUNK_WIDTH) return neighbors[3]->GetBlockType(x, y, 0);
+            if (x < 0) return nblocks[0].GetBlockType(CHUNK_WIDTH - 1, y, z);
+            if (x >= CHUNK_WIDTH) return nblocks[1].GetBlockType(0, y, z);
+            if (z < 0) return nblocks[2].GetBlockType(x, y, CHUNK_WIDTH - 1);
+            if (z >= CHUNK_WIDTH) return nblocks[3].GetBlockType(x, y, 0);
 
-            return data->GetBlockType(x, y, z);
+            return blocks.GetBlockType(x, y, z);
         };
 
+        ChunkMeshResult result;
+        result.pos = blocks.pos;
         int offset = 0;
         for (int y = 0; y < CHUNK_HEIGHT; ++y) {
             for (int x = 0; x < CHUNK_WIDTH; ++x) {
                 for (int z = 0; z < CHUNK_WIDTH; ++z) {
-                    const auto blockType = data->GetBlockType(x, y, z);
+                    const auto blockType = blocks.GetBlockType(x, y, z);
                     if (blockType == Block::Type::AIR) continue;
                     for (const auto &face: Block::BlockFaces) {
                         const glm::ivec3 dirVec = directionVector(face.faceDirection);
                         if (Block::TransparentBlocks.contains(getBlockFast(dirVec.x + x, dirVec.y + y, dirVec.z + z))) {
-                            glm::vec3 blockPosition{x + chunkPos.x * CHUNK_WIDTH, y, z + chunkPos.z * CHUNK_WIDTH};
+                            glm::vec3 blockPosition{x + blocks.pos.x * CHUNK_WIDTH, y, z + blocks.pos.z * CHUNK_WIDTH};
                             const auto textureAtlasUv = Block::BlockMeshFaces.at(blockType)[static_cast<int>(face.
                                 faceDirection)];
                             for (auto vertex: face.vertices) {
-                                data->pendingVertices.emplace_back(vertex.position.x + blockPosition.x);
-                                data->pendingVertices.emplace_back(vertex.position.y + blockPosition.y);
-                                data->pendingVertices.emplace_back(vertex.position.z + blockPosition.z);
-                                data->pendingVertices.emplace_back((textureAtlasUv.first + vertex.uv[0]) * 16 / 512);
-                                data->pendingVertices.emplace_back((textureAtlasUv.second + vertex.uv[1]) * 16 / 256);
-                                data->pendingVertices.emplace_back(15);
+                                result.vertices.emplace_back(vertex.position.x + blockPosition.x);
+                                result.vertices.emplace_back(vertex.position.y + blockPosition.y);
+                                result.vertices.emplace_back(vertex.position.z + blockPosition.z);
+                                result.vertices.emplace_back((textureAtlasUv.first + vertex.uv[0]) * 16 / 512);
+                                result.vertices.emplace_back((textureAtlasUv.second + vertex.uv[1]) * 16 / 256);
+                                result.vertices.emplace_back(15);
                             }
                             for (auto idx: Block::Face::indices) {
-                                data->pendingIndices.push_back(idx + offset);
+                                result.indices.push_back(idx + offset);
                             }
                             offset += 4;
                         }
@@ -115,18 +111,8 @@ namespace Mc {
                 }
             }
         }
-        data->isDirty = false;
-        LOG_TRACE("set chunk mesh for chunk ({0}, {1})", chunkPos.x, chunkPos.z);
-        return true;
-    }
-
-    void World::ProcessFinishedMeshes() {
-        std::lock_guard lock(m_resultsMutex);
-        for (auto & res : m_meshResults) {
-            m_chunkData[res->pos]->pendingIndices = res->indices;
-            m_chunkData[res->pos]->pendingVertices = res->vertices;
-        }
-        m_meshResults.clear();
+        LOG_TRACE("Set Chunk Mesh for {} {}", result.pos.x, result.pos.z);
+        return result;
     }
 
     void World::fillOffset() {
@@ -175,8 +161,6 @@ namespace Mc {
         int z = fast_mod(static_cast<int>(std::floor(position.z)));
         int y = static_cast<int>(position.y);
 
-        std::shared_lock lock(m_worldMutex);
-
         auto it = m_chunkData.find(chunkPos);
         if (it != m_chunkData.end()) {
             it->second->SetBlockType(x, y, z, newType);
@@ -185,7 +169,7 @@ namespace Mc {
         for (const auto &neighbourPos: ChunkPosToReload(position)) {
             auto itNeigh = m_chunkData.find(neighbourPos);
             if (itNeigh != m_chunkData.end()) {
-                itNeigh->second->isDirty = true;
+                m_dirtyChunks.Push(neighbourPos);
             }
         }
     }
@@ -204,23 +188,17 @@ namespace Mc {
         std::vector<std::pair<ChunkData *, ChunkPos> > newList;
         const int dist = m_renderDistance;
 
-        {
-            std::shared_lock lock(m_worldMutex);
-            for (int dx = -dist; dx <= dist; ++dx) {
-                for (int dz = -dist; dz <= dist; ++dz) {
-                    ChunkPos pos{centerChunkPos.x + dx, centerChunkPos.z + dz};
-                    auto it = m_chunkData.find(pos);
-                    if (it != m_chunkData.end()) {
-                        newList.push_back({it->second.get(), pos});
-                    }
+        for (int dx = -dist; dx <= dist; ++dx) {
+            for (int dz = -dist; dz <= dist; ++dz) {
+                ChunkPos pos{centerChunkPos.x + dx, centerChunkPos.z + dz};
+                auto it = m_chunkData.find(pos);
+                if (it != m_chunkData.end()) {
+                    newList.push_back({it->second.get(), pos});
                 }
             }
         }
 
-        {
-            std::lock_guard lock(m_drawListMutex);
-            m_chunksToDraw = std::move(newList);
-        }
+        m_chunksToDraw = std::move(newList);
     }
 
 
@@ -253,70 +231,82 @@ namespace Mc {
         LOG_TRACE("place {0} at {1}", blockType, pos);
     }
 
-    void World::ChunkGeneratingLoop() {
-        glm::ivec2 center = m_mainChunkPos.load();
-
-        if (m_renderDistanceChange) {
-            m_renderDistanceChange = false;
-            fillOffset();
+    void World::UpdateChunkLoading(glm::vec3 position) {
+        if (!m_meshResults.Empty()) {
+            std::vector<std::unique_ptr<ChunkMeshResult> > results;
+            m_meshResults.MoveAllTo(results);
+            for (const auto &chunkMesh: results) {
+                m_chunkData[chunkMesh->pos]->pendingIndices = chunkMesh->indices;
+                m_chunkData[chunkMesh->pos]->pendingVertices = chunkMesh->vertices;
+                m_chunkData[chunkMesh->pos]->meshReadyToUpload = true;
+            }
         }
-        struct MeshTask {
-            ChunkData *data;
-            ChunkPos pos;
-        };
-        std::vector<MeshTask> meshTasks;
 
-        {
-            std::shared_lock lock(m_worldMutex);
-            for (const auto &offset: m_offsets) {
-                ChunkPos pos{center.x + offset.x, center.y + offset.z};
+        if (!m_generatedChunks.Empty()) {
+            std::vector<std::unique_ptr<GeneratedChunkData> > generatedChunks;
+            m_generatedChunks.MoveAllTo(generatedChunks);
+            for (const auto &genChunk: generatedChunks) {
+                m_chunkData[genChunk->pos]->blocks = (genChunk->blocks);
+                m_chunkData[genChunk->pos]->isInited = true;
+                m_dirtyChunks.Push({genChunk->pos});
+                m_dirtyChunks.Push({genChunk->pos.x + 1, genChunk->pos.z});
+                m_dirtyChunks.Push({genChunk->pos.x - 1, genChunk->pos.z});
+                m_dirtyChunks.Push({genChunk->pos.x, genChunk->pos.z + 1});
+                m_dirtyChunks.Push({genChunk->pos.x, genChunk->pos.z - 1});
+            }
+        }
 
-                auto it = m_chunkData.find(pos);
-                if (it != m_chunkData.end() && it->second->isDirty) {
-                    meshTasks.push_back({it->second.get(), pos});
-                    if (meshTasks.size() > 16) break;
+        if (!m_dirtyChunks.Empty()) {
+            std::vector<ChunkPos> results;
+            m_dirtyChunks.MoveAllTo(results);
+            for (const auto &chunkMesh: results) {
+                ChunkPos cPos = {chunkMesh.x, chunkMesh.z};
+                ChunkPos lPos = {chunkMesh.x - 1, chunkMesh.z};
+                ChunkPos rPos = {chunkMesh.x + 1, chunkMesh.z};
+                ChunkPos fPos = {chunkMesh.x, chunkMesh.z - 1};
+                ChunkPos bPos = {chunkMesh.x, chunkMesh.z + 1};
+                if (
+                    m_chunkData.contains(cPos) && m_chunkData.at(cPos)->isInited &&
+                    m_chunkData.contains(lPos) && m_chunkData.at(lPos)->isInited &&
+                    m_chunkData.contains(rPos) && m_chunkData.at(rPos)->isInited &&
+                    m_chunkData.contains(fPos) && m_chunkData.at(fPos)->isInited &&
+                    m_chunkData.contains(bPos) && m_chunkData.at(bPos)->isInited
+                ) {
+                    auto snapshot = std::make_shared<ChunkSnapshot>();
+
+                    snapshot->center = {cPos, m_chunkData.at(cPos)->blocks};
+                    snapshot->left = {lPos, m_chunkData.at(lPos)->blocks};
+                    snapshot->right = {rPos, m_chunkData.at(rPos)->blocks};
+                    snapshot->front = {fPos, m_chunkData.at(fPos)->blocks};
+                    snapshot->back = {bPos, m_chunkData.at(bPos)->blocks};
+
+                    boost::asio::post(m_threadPool, [this, snapshot] {
+                        auto meshResult = SetChunkMesh(snapshot->center, {
+                                                           snapshot->left,
+                                                           snapshot->right,
+                                                           snapshot->front,
+                                                           snapshot->back
+                                                       });
+                        m_meshResults.Push(std::make_unique<ChunkMeshResult>(meshResult));
+                    });
                 }
             }
         }
 
-        std::vector<bool> meshReadyToUpload;
-        for (const auto &task: meshTasks) {
-            meshReadyToUpload.push_back(SetChunkMesh(task.data, task.pos));
-        }
+        ChunkPos center = PositionToChunkPos(position);
+        // if (center == lastChunkPos) return;
+        // lastChunkPos = center;
 
-        int i = 0;
-        for (const auto &task: meshTasks) {
-            if (meshReadyToUpload[i++]) {
-                task.data->meshReadyToUpload = true;
-            }
-        }
-
-        // max 3 per frame to dont freeze near chunks
-        int breakThreshold = 3;
         for (const auto &offset: m_offsets) {
-            ChunkPos pos{center.x + offset.x, center.y + offset.z};
-
-            bool exists = false;
-            {
-                std::shared_lock lock(m_worldMutex);
-                exists = m_chunkData.contains(pos);
-            }
-
-            if (!exists) {
-                auto newChunk = std::make_unique<ChunkData>();
-                m_terrainGenerator.FillChunk(*newChunk, pos);
-
-                {
-                    std::unique_lock lock(m_worldMutex);
-                    if (!m_chunkData.contains(pos)) {
-                        m_chunkData[pos] = std::move(newChunk);
-                        m_chunkData[pos]->isDirty = true;
-                    }
-                }
-                breakThreshold--;
-                if (breakThreshold <= 0) {
-                    break;
-                }
+            const ChunkPos chunkPos{offset.x+center.x, offset.z+center.z};
+            if (!m_chunkData.contains(chunkPos)) {
+                m_chunkData[chunkPos] = std::make_unique<ChunkData>();
+                boost::asio::post(m_threadPool, [this , chunkPos] {
+                    auto chunkData = std::make_unique<GeneratedChunkData>();
+                    chunkData->pos = chunkPos;
+                    m_terrainGenerator.FillChunk(*chunkData);
+                    m_generatedChunks.Push(std::move(chunkData));
+                });
             }
         }
     }

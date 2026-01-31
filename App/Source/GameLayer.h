@@ -22,9 +22,6 @@ namespace Mc {
     public:
         GameLayer();
 
-        ~GameLayer() override;
-
-
         void OnUpdate(float deltaTime) override;
 
         bool OnMouseScrolledEvent(const Core::MouseScrolledEvent & mouse_scrolled_event);
@@ -51,9 +48,6 @@ namespace Mc {
         float m_LastSpaceTime = 0.0f;
 
         std::unordered_map<ChunkPos,std::unique_ptr<ChunkVertexArray>,ChunkPosHash> m_chunksVao;
-
-        std::thread renderChunkWorker;
-        std::atomic_bool running = true;
 
         Core::SelectionBoxMesh m_selectionBox;
         World m_world;

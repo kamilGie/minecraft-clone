@@ -10,7 +10,7 @@
 #include <glm/vec2.hpp>
 
 namespace Mc::Block {
-    enum class Type {
+    enum class Type: uint8_t {
         AIR,
         GRASS,
         DIRT,
