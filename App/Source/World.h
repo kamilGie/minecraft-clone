@@ -1,7 +1,6 @@
 #pragma once
 #include <array>
 #include <memory>
-#include <shared_mutex>
 
 #include "TerrainGenerator.h"
 #include "Type.h"
@@ -36,6 +35,7 @@ namespace Mc {
         std::vector<float> vertices;
         std::vector<unsigned int> indices;
         ChunkPos pos;
+        std::array<uint8_t, CHUNK_VOLUME> updatedLight{};
     };
 
     struct ChunkData {
@@ -43,11 +43,13 @@ namespace Mc {
         void SetBlockType(int x, int y, int z, Block::Type);
         Block::Type GetBlockType(int x, int y, int z) const;
         std::array<Block::Type, CHUNK_VOLUME> blocks{};
+        std::array<uint8_t, CHUNK_VOLUME> light{};
     };
 
     struct ChunkSnapshot {
         ChunkData center;
         ChunkData left, right, front, back;
+        ChunkData frontLeft, frontRight, backLeft, backRight;
     };
 
     class World {
@@ -63,7 +65,7 @@ namespace Mc {
 
         const std::vector<ChunkPos>& GetChunksToDraw() const { return m_chunksToDraw; };
 
-        std::vector<std::unique_ptr<ChunkMeshResult>> GetMeshResult();
+        std::vector<std::unique_ptr<ChunkMeshResult>> SyncAndGetReadyMeshes();
 
     private:
         TerrainGenerator m_terrainGenerator;

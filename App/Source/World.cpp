@@ -90,8 +90,14 @@ namespace Mc {
     }
 
 
-    std::vector<std::unique_ptr<ChunkMeshResult> > World::GetMeshResult() {
-        return m_meshResults.PopAll();
+    std::vector<std::unique_ptr<ChunkMeshResult> > World::SyncAndGetReadyMeshes() {
+        auto result = m_meshResults.PopAll();
+        for (auto &res: result) {
+            if (auto it = m_chunkData.find(res->pos); it != m_chunkData.end()) {
+                it->second->light = std::move(res->updatedLight);
+            }
+        }
+        return result;
     }
 
     void World::BreakBlock(const glm::vec3 &pos, float m_damaging_time) {
@@ -131,6 +137,11 @@ namespace Mc {
             m_dirtyChunks.insert({pos.x - 1, pos.z});
             m_dirtyChunks.insert({pos.x, pos.z + 1});
             m_dirtyChunks.insert({pos.x, pos.z - 1});
+
+            m_dirtyChunks.insert({pos.x + 1, pos.z+1});
+            m_dirtyChunks.insert({pos.x - 1, pos.z-1});
+            m_dirtyChunks.insert({pos.x-1, pos.z + 1});
+            m_dirtyChunks.insert({pos.x+1, pos.z - 1});
             m_chunkData[pos] = std::move(genChunk);
         }
 
@@ -140,12 +151,20 @@ namespace Mc {
             ChunkPos rPos = {chunkMesh.x + 1, chunkMesh.z};
             ChunkPos fPos = {chunkMesh.x, chunkMesh.z - 1};
             ChunkPos bPos = {chunkMesh.x, chunkMesh.z + 1};
+            ChunkPos flPos = {chunkMesh.x - 1, chunkMesh.z - 1};
+            ChunkPos frPos = {chunkMesh.x + 1, chunkMesh.z - 1};
+            ChunkPos blPos = {chunkMesh.x + 1, chunkMesh.z - 1};
+            ChunkPos brPos = {chunkMesh.x + 1, chunkMesh.z + 1};
             if (
                 m_chunkData.contains(cPos) &&
                 m_chunkData.contains(lPos) &&
                 m_chunkData.contains(rPos) &&
                 m_chunkData.contains(fPos) &&
-                m_chunkData.contains(bPos)
+                m_chunkData.contains(bPos) &&
+                m_chunkData.contains(flPos) &&
+                m_chunkData.contains(frPos) &&
+                m_chunkData.contains(blPos) &&
+                m_chunkData.contains(brPos)
             ) {
                 auto snapshot = std::make_shared<ChunkSnapshot>();
                 snapshot->center = *m_chunkData.at(cPos);
@@ -153,8 +172,13 @@ namespace Mc {
                 snapshot->right = *m_chunkData.at(rPos);
                 snapshot->front = *m_chunkData.at(fPos);
                 snapshot->back = *m_chunkData.at(bPos);
+                snapshot->frontLeft = *m_chunkData.at(flPos);
+                snapshot->frontRight = *m_chunkData.at(frPos);
+                snapshot->backLeft = *m_chunkData.at(blPos);
+                snapshot->backRight = *m_chunkData.at(brPos);
 
                 boost::asio::post(m_threadPool, [this, snapshot] {
+                    ComputeLight(snapshot);
                     m_meshResults.Push(std::make_unique<ChunkMeshResult>(SetChunkMesh(std::move(*snapshot))));
                 });
             }

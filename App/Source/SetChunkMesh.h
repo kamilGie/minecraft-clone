@@ -1,8 +1,14 @@
 #pragma once
 #include "World.h"
 #include "Core/Log/Log.h"
+#include <mdspan>
 
 namespace Mc {
+    inline void ComputeLight(const std::shared_ptr<ChunkSnapshot> &shared) {
+        shared->center.light.fill(10);
+    }
+
+
     inline ChunkMeshResult SetChunkMesh(const ChunkSnapshot &data) {
         auto getBlockFast = [&](int x, int y, int z) -> Block::Type {
             if (y < 0 || y >= CHUNK_HEIGHT) return Block::Type::AIR;
@@ -14,6 +20,7 @@ namespace Mc {
 
             return data.center.GetBlockType(x, y, z);
         };
+        const auto lightView = std::mdspan(data.center.light.data(), CHUNK_WIDTH, CHUNK_HEIGHT, CHUNK_WIDTH);
 
         ChunkMeshResult result;
         result.pos = data.center.pos;
@@ -38,7 +45,7 @@ namespace Mc {
                                 result.vertices.emplace_back(vertex.position.z + blockPosition.z);
                                 result.vertices.emplace_back((textureAtlasUv.first + vertex.uv[0]) * 16 / 512);
                                 result.vertices.emplace_back((textureAtlasUv.second + vertex.uv[1]) * 16 / 256);
-                                result.vertices.emplace_back(15);
+                                result.vertices.emplace_back(lightView[x,y,z]);
                             }
                             for (auto idx: Block::Face::indices) {
                                 result.indices.push_back(idx + offset);

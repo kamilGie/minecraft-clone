@@ -106,7 +106,7 @@ namespace Mc {
         shader.Bind();
         texture.Bind();
         shader.SetUniformLocationMat4("u_MVP", mvp);
-        for (const auto& meshResult : m_world.GetMeshResult())
+        for (const auto& meshResult : m_world.SyncAndGetReadyMeshes())
         {
             auto [it, inserted] = m_chunksVao.try_emplace(meshResult->pos, nullptr);
             if (inserted) it->second = std::make_unique<ChunkVertexArray>();
