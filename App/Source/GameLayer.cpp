@@ -31,8 +31,9 @@ namespace Mc {
 
     void GameLayer::OnUpdate(float deltaTime) {
         if (m_windowActive) {
-            m_player.update(deltaTime, m_world);
+            m_player.Update(deltaTime, m_world);
         }
+        m_world.Update(deltaTime,m_player.position());
     }
 
     bool GameLayer::OnMouseScrolledEvent(const Core::MouseScrolledEvent &e) {
@@ -93,18 +94,18 @@ namespace Mc {
         );
 
         glm::mat4 proj = glm::perspective(
-            glm::radians(55.0f), // kąt widzenia
-            static_cast<float>(WINDOW_WIDTH) / WINDOW_HEIGHT, // aspect ratio
-            0.01f, // near plane
-            960.0f // far plane
+            glm::radians(55.0f),
+            static_cast<float>(WINDOW_WIDTH) / WINDOW_HEIGHT,
+            0.01f,
+            960.0f
         );
+        m_viewFrustum.Update(proj * view);
 
         glm::mat4 model = glm::translate(glm::mat4(1.0f), glm::vec3{0, 0, 0});
         glm::mat4 mvp = proj * view * model;
         shader.Bind();
         texture.Bind();
         shader.SetUniformLocationMat4("u_MVP", mvp);
-        m_world.Update(m_player.position());
         for (const auto& meshResult : m_world.GetMeshResult())
         {
             auto [it, inserted] = m_chunksVao.try_emplace(meshResult->pos, nullptr);
@@ -113,6 +114,9 @@ namespace Mc {
         }
 
         for (const auto chunkPos : m_world.GetChunksToDraw()) {
+            glm::vec3 minBound(chunkPos.x * CHUNK_WIDTH, 0, chunkPos.z * CHUNK_WIDTH);
+            glm::vec3 maxBound(minBound.x + CHUNK_WIDTH, CHUNK_HEIGHT, minBound.z + CHUNK_WIDTH);
+            if (!m_viewFrustum.IsBoxVisible(minBound, maxBound)) continue;
             if (auto it = m_chunksVao.find(chunkPos); it != m_chunksVao.end()) {
                 if (auto &vao = it->second; vao->GetIndexBuffer().GetCount() > 0) {
                     vao->Bind();

@@ -4,6 +4,7 @@
 
 #include "Core/Layer.h"
 #include "Player.h"
+#include "ViewFrustum.h"
 #include "Core/Renderer/Shader.h"
 #include "Core/Renderer/Texture.h"
 #include "World.h"
@@ -49,6 +50,7 @@ namespace Mc {
 
         boost::unordered_flat_map<ChunkPos, std::unique_ptr<ChunkVertexArray> > m_chunksVao;
 
+        ViewFrustum m_viewFrustum;
         Core::SelectionBoxMesh m_selectionBox;
         World m_world;
         Shader shader;

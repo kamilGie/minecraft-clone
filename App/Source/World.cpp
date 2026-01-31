@@ -7,22 +7,18 @@
 #include <boost/asio/post.hpp>
 #include <algorithm>
 #define GLM_ENABLE_EXPERIMENTAL
+#include "SetChunkMesh.h"
 #include "Core/Log/Log.h"
 
 namespace {
     constexpr int CHUNK_AREA = Mc::CHUNK_WIDTH * Mc::CHUNK_WIDTH;
+
+    int fast_mod(const int x) {
+        return x & (Mc::CHUNK_WIDTH - 1);
+    }
 }
 
 namespace Mc {
-    enum class ChunkDirection {
-        FRONT, // -z
-        BACK, // + z
-        LEFT, // -x
-        RIGHT, // + x
-        COUNT
-    };
-
-
     void ChunkData::SetBlockType(int x, int y, int z, const Block::Type newType) {
         assert(x >= 0 && x < CHUNK_WIDTH);
         assert(y >= 0 && y < CHUNK_HEIGHT);
@@ -48,75 +44,6 @@ namespace Mc {
             return it->second->GetBlockType(x, y, z);
         }
         return Block::Type::AIR;
-    }
-
-    World::World() {
-        fillOffset();
-    }
-
-
-    ChunkMeshResult World::SetChunkMesh(const ChunkSnapshot& data) {
-        auto getBlockFast = [&](int x, int y, int z) -> Block::Type {
-            if (y < 0 || y >= CHUNK_HEIGHT) return Block::Type::AIR;
-
-            if (x < 0) return data.left.GetBlockType(CHUNK_WIDTH - 1, y, z);
-            if (x >= CHUNK_WIDTH) return data.right.GetBlockType(0, y, z);
-            if (z < 0) return data.front.GetBlockType(x, y, CHUNK_WIDTH - 1);
-            if (z >= CHUNK_WIDTH) return data.back.GetBlockType(x, y, 0);
-
-            return data.center.GetBlockType(x, y, z);
-        };
-
-        ChunkMeshResult result;
-        result.pos = data.center.pos;
-        int offset = 0;
-        for (int y = 0; y < CHUNK_HEIGHT; ++y) {
-            for (int x = 0; x < CHUNK_WIDTH; ++x) {
-                for (int z = 0; z < CHUNK_WIDTH; ++z) {
-                    const auto blockType = data.center.GetBlockType(x, y, z);
-                    if (blockType == Block::Type::AIR) continue;
-
-                    for (const auto &face: Block::BlockFaces) {
-                        const glm::ivec3 dirVec = directionVector(face.faceDirection);
-                        if (Block::TransparentBlocks.contains(getBlockFast(dirVec.x + x, dirVec.y + y, dirVec.z + z))) {
-                            glm::vec3 blockPosition{x + data.center.pos.x * CHUNK_WIDTH, y, z + data.center.pos.z * CHUNK_WIDTH};
-                            const auto textureAtlasUv = Block::BlockMeshFaces.at(blockType)[static_cast<int>(face.
-                                faceDirection)];
-                            for (auto vertex: face.vertices) {
-                                result.vertices.emplace_back(vertex.position.x + blockPosition.x);
-                                result.vertices.emplace_back(vertex.position.y + blockPosition.y);
-                                result.vertices.emplace_back(vertex.position.z + blockPosition.z);
-                                result.vertices.emplace_back((textureAtlasUv.first + vertex.uv[0]) * 16 / 512);
-                                result.vertices.emplace_back((textureAtlasUv.second + vertex.uv[1]) * 16 / 256);
-                                result.vertices.emplace_back(15);
-                            }
-                            for (auto idx: Block::Face::indices) {
-                                result.indices.push_back(idx + offset);
-                            }
-                            offset += 4;
-                        }
-                    }
-                }
-            }
-        }
-        LOG_TRACE("Set Chunk Mesh for {} {}", result.pos.x, result.pos.z);
-        return result;
-    }
-
-    void World::fillOffset() {
-        constexpr int renderDist = 32;
-
-        m_offsets.clear();
-        m_offsets.reserve((2 * renderDist + 1) * (2 * renderDist + 1));
-
-        for (int dx = -renderDist; dx <= renderDist; ++dx) {
-            for (int dz = -renderDist; dz <= renderDist; ++dz) {
-                m_offsets.push_back({dx, dz, static_cast<float>(std::max(std::abs(dx) , std::abs(dz)))});
-            }
-        }
-        std::ranges::sort(m_offsets, [](const ChunkOffset &a, const ChunkOffset &b) {
-            return a.distSq < b.distSq;
-        });
     }
 
     std::vector<ChunkPos> ChunkPosToReload(glm::vec3 vec) {
@@ -163,7 +90,7 @@ namespace Mc {
     }
 
 
-     const std::vector<std::unique_ptr<ChunkMeshResult>> World::GetMeshResult() {
+    std::vector<std::unique_ptr<ChunkMeshResult> > World::GetMeshResult() {
         return m_meshResults.PopAll();
     }
 
@@ -196,7 +123,7 @@ namespace Mc {
         LOG_TRACE("place {0} at {1}", blockType, pos);
     }
 
-    void World::Update(glm::vec3 position) {
+    void World::Update(float deltaTime, glm::vec3 position) {
         for (auto &genChunk: m_generatedChunks.PopAll()) {
             const auto pos = genChunk->pos;
             m_dirtyChunks.insert(pos);
@@ -207,41 +134,40 @@ namespace Mc {
             m_chunkData[pos] = std::move(genChunk);
         }
 
-            for (const auto &chunkMesh: m_dirtyChunks) {
-                ChunkPos cPos = {chunkMesh.x, chunkMesh.z};
-                ChunkPos lPos = {chunkMesh.x - 1, chunkMesh.z};
-                ChunkPos rPos = {chunkMesh.x + 1, chunkMesh.z};
-                ChunkPos fPos = {chunkMesh.x, chunkMesh.z - 1};
-                ChunkPos bPos = {chunkMesh.x, chunkMesh.z + 1};
-                if (
-                    m_chunkData.contains(cPos) &&
-                    m_chunkData.contains(lPos) &&
-                    m_chunkData.contains(rPos) &&
-                    m_chunkData.contains(fPos) &&
-                    m_chunkData.contains(bPos)
-                ) {
-                    auto snapshot = std::make_shared<ChunkSnapshot>();
-                    snapshot->center = *m_chunkData.at(cPos);
-                    snapshot->left = *m_chunkData.at(lPos);
-                    snapshot->right = *m_chunkData.at(rPos);
-                    snapshot->front = *m_chunkData.at(fPos);
-                    snapshot->back = *m_chunkData.at(bPos);
+        for (const auto &chunkMesh: m_dirtyChunks) {
+            ChunkPos cPos = {chunkMesh.x, chunkMesh.z};
+            ChunkPos lPos = {chunkMesh.x - 1, chunkMesh.z};
+            ChunkPos rPos = {chunkMesh.x + 1, chunkMesh.z};
+            ChunkPos fPos = {chunkMesh.x, chunkMesh.z - 1};
+            ChunkPos bPos = {chunkMesh.x, chunkMesh.z + 1};
+            if (
+                m_chunkData.contains(cPos) &&
+                m_chunkData.contains(lPos) &&
+                m_chunkData.contains(rPos) &&
+                m_chunkData.contains(fPos) &&
+                m_chunkData.contains(bPos)
+            ) {
+                auto snapshot = std::make_shared<ChunkSnapshot>();
+                snapshot->center = *m_chunkData.at(cPos);
+                snapshot->left = *m_chunkData.at(lPos);
+                snapshot->right = *m_chunkData.at(rPos);
+                snapshot->front = *m_chunkData.at(fPos);
+                snapshot->back = *m_chunkData.at(bPos);
 
-                    boost::asio::post(m_threadPool, [this, snapshot] {
-                        m_meshResults.Push(std::make_unique<ChunkMeshResult>(SetChunkMesh(std::move(*snapshot))));
-                    });
-                }
+                boost::asio::post(m_threadPool, [this, snapshot] {
+                    m_meshResults.Push(std::make_unique<ChunkMeshResult>(SetChunkMesh(std::move(*snapshot))));
+                });
             }
-            m_dirtyChunks.clear();
+        }
+        m_dirtyChunks.clear();
 
         auto centerChunkPos = PositionToChunkPos(position);
         if (centerChunkPos == lastChunkPos) return;
         lastChunkPos = centerChunkPos;
 
         m_chunksToDraw.clear();
-        for (const auto &offset: m_offsets) {
-            if (offset.distSq>m_renderDistance)  break;
-            const ChunkPos chunkPos{offset.x + centerChunkPos.x, offset.z + centerChunkPos.z};
+        for (const auto &[x, z]: m_chunkOffsetIt) {
+            const ChunkPos chunkPos{x + centerChunkPos.x, z + centerChunkPos.z};
             if (!m_chunkGenerated.contains(chunkPos)) {
                 m_chunkGenerated.emplace(chunkPos);
                 boost::asio::post(m_threadPool, [this , chunkPos] {
@@ -256,6 +182,8 @@ namespace Mc {
     }
 
     void World::OnImGuiRender() {
-        ImGui::SliderInt("render distance", &m_renderDistance, 1, 32);
+        if (ImGui::SliderInt("render distance", &m_renderDistance, 1, 32)) {
+            m_chunkOffsetIt.updateRenderDistance(m_renderDistance);
+        }
     }
 }

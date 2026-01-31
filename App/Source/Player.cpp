@@ -21,7 +21,7 @@ namespace Mc {
                        }), m_gameMode(GameModes::creative) {
     }
 
-    void Player::update(float deltaTime, World &world) {
+    void Player::Update(float deltaTime, World &world) {
         auto window = Core::Application::Get().GetWindow()->GetHandle();
         auto aabbIntersectsBlock = [&](const glm::vec3 &pos, float halfWidth, float height) -> bool {
             float minXf = pos.x - halfWidth;

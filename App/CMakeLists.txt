@@ -27,7 +27,11 @@ add_executable(App
         Source/Physics/Physics.cpp
         Source/Physics/Physics.h
         Source/TerrainGenerator.cpp
-        Source/TerrainGenerator.h)
+        Source/TerrainGenerator.h
+        Source/ViewFrustum.h
+        Source/ChunkOffsetIt.h
+        Source/ChunkOffsetIt.cpp
+        Source/SetChunkMesh.h)
 
 target_sources(App PRIVATE ${SOURCES})
 

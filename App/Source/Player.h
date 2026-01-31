@@ -22,7 +22,7 @@ namespace Mc {
     public:
         Player();
 
-        void update(float deltatime, World &world);
+        void Update(float deltatime, World &world);
 
         void scroll(double yOffset);
 
