@@ -2,10 +2,13 @@
 #include "World.h"
 #include "Core/Log/Log.h"
 #include <mdspan>
+#include <thread>
+#include <chrono>
 
 namespace Mc {
     inline void ComputeLight(const std::shared_ptr<ChunkSnapshot> &shared) {
         shared->center.light.fill(10);
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
 
 
