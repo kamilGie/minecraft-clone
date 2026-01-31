@@ -4,6 +4,7 @@
 #include <memory>
 
 #include <spdlog/spdlog.h>
+
 #include "LogFormatters.h"
 
 #ifdef ENABLE_IMGUI
@@ -30,17 +31,17 @@ private:
     static std::shared_ptr<spdlog::logger> s_ClientLogger;
 };
 
-#define CORE_TRACE(...)    ::Log::GetCoreLogger()->trace(__VA_ARGS__)
-#define CORE_INFO(...)     ::Log::GetCoreLogger()->info(__VA_ARGS__)
-#define CORE_WARN(...)     ::Log::GetCoreLogger()->warn(__VA_ARGS__)
-#define CORE_ERROR(...)    ::Log::GetCoreLogger()->error(__VA_ARGS__)
-#define CORE_FATAL(...)    ::Log::GetCoreLogger()->critical(__VA_ARGS__)
+#define CORE_TRACE(f, ...)    ::Log::GetCoreLogger()->trace(fmt::format(fmt::runtime(f) __VA_OPT__(,) __VA_ARGS__))
+#define CORE_INFO(f, ...)     ::Log::GetCoreLogger()->info(fmt::format(fmt::runtime(f) __VA_OPT__(,) __VA_ARGS__))
+#define CORE_WARN(f, ...)     ::Log::GetCoreLogger()->warn(fmt::format(fmt::runtime(f) __VA_OPT__(,) __VA_ARGS__))
+#define CORE_ERROR(f, ...)    ::Log::GetCoreLogger()->error(fmt::format(fmt::runtime(f) __VA_OPT__(,) __VA_ARGS__))
+#define CORE_FATAL(f, ...)    ::Log::GetCoreLogger()->critical(fmt::format(fmt::runtime(f) __VA_OPT__(,) __VA_ARGS__))
 
-#define LOG_TRACE(...)     ::Log::GetClientLogger()->trace(__VA_ARGS__)
-#define LOG_INFO(...)      ::Log::GetClientLogger()->info(__VA_ARGS__)
-#define LOG_WARN(...)      ::Log::GetClientLogger()->warn(__VA_ARGS__)
-#define LOG_ERROR(...)     ::Log::GetClientLogger()->error(__VA_ARGS__)
-#define LOG_FATAL(...)     ::Log::GetClientLogger()->critical(__VA_ARGS__)
+#define LOG_TRACE(f, ...)     ::Log::GetClientLogger()->trace(fmt::format( fmt::runtime(f) __VA_OPT__(,) __VA_ARGS__))
+#define LOG_INFO(f, ...)      ::Log::GetClientLogger()->info(fmt::format(fmt::runtime(f) __VA_OPT__(,) __VA_ARGS__))
+#define LOG_WARN(f, ...)      ::Log::GetClientLogger()->warn( fmt::format(fmt::runtime(f) __VA_OPT__(,) __VA_ARGS__))
+#define LOG_ERROR(f, ...)     ::Log::GetClientLogger()->error(fmt::format(fmt::runtime(f) __VA_OPT__(,) __VA_ARGS__))
+#define LOG_FATAL(f, ...)     ::Log::GetClientLogger()->critical(fmt::format(fmt::runtime(f) __VA_OPT__(,) __VA_ARGS__))
 
 #else
 
