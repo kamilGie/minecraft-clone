@@ -57,24 +57,10 @@ namespace Mc {
     };
 
     struct ChunkData {
-        explicit ChunkData() {
-            pendingVertices.reserve(2000);
-            pendingIndices.reserve(1000);
-
-        }
-
         std::atomic<bool> isInited = false;
-        std::atomic<bool> meshReadyToUpload = false;
-
-        std::vector<float> pendingVertices{};
-        std::vector<unsigned int> pendingIndices{};
-
         void SetBlockType(int x, int y, int z, Block::Type);
-
         Block::Type GetBlockType(int x, int y, int z) const;
-
         std::array<Block::Type, CHUNK_VOLUME> blocks{};
-    private:
     };
 
     struct GeneratedChunkData {
@@ -98,13 +84,13 @@ namespace Mc {
 
         void GetChunksToDraw(std::vector<std::pair<ChunkData *, ChunkPos> > &outChunks);
 
-        void RenderChunksLogic(glm::vec3 position);
+        std::vector<ChunkPos> GetChunksToDraw();
+        std::vector<std::unique_ptr<ChunkMeshResult>>  GetMeshResult();
 
         void BreakBlock(const glm::vec3 &pos, float damaging_time);
 
         void PlaceBlock(const glm::vec3 &pos, Block::Type blockType);
 
-        std::atomic<glm::ivec2> m_mainChunkPos{glm::ivec2(0, 0)};
         std::atomic<int> m_renderDistance{10};
 
         void OnImGuiRender();
@@ -131,7 +117,6 @@ namespace Mc {
         void fillOffset();
         std::atomic<bool> m_renderDistanceChange=true;
 
-        std::mutex m_drawListMutex;
-        std::vector<std::pair<ChunkData *, ChunkPos> > m_chunksToDraw;
+        std::vector<ChunkPos> m_chunksToDraw{};
     };
 }

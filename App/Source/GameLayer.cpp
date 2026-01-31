@@ -104,19 +104,15 @@ namespace Mc {
         shader.Bind();
         texture.Bind();
         shader.SetUniformLocationMat4("u_MVP", mvp);
-        m_world.RenderChunksLogic(m_player.position());
         m_world.UpdateChunkLoading(m_player.position());
-        std::vector<std::pair<ChunkData *, ChunkPos> > chunksToDraw;
-        m_world.GetChunksToDraw(chunksToDraw);
-        for (const auto &[chunk,chunkPos]: chunksToDraw) {
-            if (chunk->meshReadyToUpload) {
-                auto [it, inserted] = m_chunksVao.try_emplace(chunkPos, nullptr);
-                if (inserted) it->second = std::make_unique<ChunkVertexArray>();
-                it->second->UpdateMesh(chunk->pendingVertices, chunk->pendingIndices);
-                chunk->pendingIndices.clear();
-                chunk->pendingVertices.clear();
-                chunk->meshReadyToUpload = false;
-            }
+        for (const auto& meshResult : m_world.GetMeshResult())
+        {
+            auto [it, inserted] = m_chunksVao.try_emplace(meshResult->pos, nullptr);
+            if (inserted) it->second = std::make_unique<ChunkVertexArray>();
+            it->second->UpdateMesh(meshResult->vertices, meshResult->indices);
+        }
+
+        for (const auto chunkPos : m_world.GetChunksToDraw()) {
             if (auto it = m_chunksVao.find(chunkPos); it != m_chunksVao.end()) {
                 if (auto &vao = it->second; vao->GetIndexBuffer().GetCount() > 0) {
                     vao->Bind();

@@ -174,31 +174,16 @@ namespace Mc {
         }
     }
 
-    void World::GetChunksToDraw(std::vector<std::pair<ChunkData *, ChunkPos> > &outChunks) {
-        std::lock_guard lock(m_drawListMutex);
-        outChunks = m_chunksToDraw;
+    std::vector<ChunkPos> World::GetChunksToDraw() {
+        return m_chunksToDraw;
     }
 
-    void World::RenderChunksLogic(glm::vec3 position) {
-        auto centerChunkPos = PositionToChunkPos(position);
-        m_mainChunkPos = {centerChunkPos.x, centerChunkPos.z};
-
-        lastChunkPos = centerChunkPos;
-
-        std::vector<std::pair<ChunkData *, ChunkPos> > newList;
-        const int dist = m_renderDistance;
-
-        for (int dx = -dist; dx <= dist; ++dx) {
-            for (int dz = -dist; dz <= dist; ++dz) {
-                ChunkPos pos{centerChunkPos.x + dx, centerChunkPos.z + dz};
-                auto it = m_chunkData.find(pos);
-                if (it != m_chunkData.end()) {
-                    newList.push_back({it->second.get(), pos});
-                }
-            }
+    std::vector<std::unique_ptr<ChunkMeshResult>> World::GetMeshResult() {
+        std::vector<std::unique_ptr<ChunkMeshResult>> result{};
+        if (!m_meshResults.Empty()) {
+            m_meshResults.MoveAllTo(result);
         }
-
-        m_chunksToDraw = std::move(newList);
+        return result;
     }
 
 
@@ -232,16 +217,6 @@ namespace Mc {
     }
 
     void World::UpdateChunkLoading(glm::vec3 position) {
-        if (!m_meshResults.Empty()) {
-            std::vector<std::unique_ptr<ChunkMeshResult> > results;
-            m_meshResults.MoveAllTo(results);
-            for (const auto &chunkMesh: results) {
-                m_chunkData[chunkMesh->pos]->pendingIndices = chunkMesh->indices;
-                m_chunkData[chunkMesh->pos]->pendingVertices = chunkMesh->vertices;
-                m_chunkData[chunkMesh->pos]->meshReadyToUpload = true;
-            }
-        }
-
         if (!m_generatedChunks.Empty()) {
             std::vector<std::unique_ptr<GeneratedChunkData> > generatedChunks;
             m_generatedChunks.MoveAllTo(generatedChunks);
@@ -293,12 +268,13 @@ namespace Mc {
             }
         }
 
-        ChunkPos center = PositionToChunkPos(position);
-        // if (center == lastChunkPos) return;
-        // lastChunkPos = center;
+        auto centerChunkPos = PositionToChunkPos(position);
+        if (centerChunkPos == lastChunkPos ) return;
+        lastChunkPos = centerChunkPos;
 
+        m_chunksToDraw.clear();
         for (const auto &offset: m_offsets) {
-            const ChunkPos chunkPos{offset.x+center.x, offset.z+center.z};
+            const ChunkPos chunkPos{offset.x+centerChunkPos.x, offset.z+centerChunkPos.z};
             if (!m_chunkData.contains(chunkPos)) {
                 m_chunkData[chunkPos] = std::make_unique<ChunkData>();
                 boost::asio::post(m_threadPool, [this , chunkPos] {
@@ -308,6 +284,8 @@ namespace Mc {
                     m_generatedChunks.Push(std::move(chunkData));
                 });
             }
+            m_chunksToDraw.push_back(chunkPos);
+
         }
     }
 
