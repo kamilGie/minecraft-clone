@@ -7,8 +7,11 @@
 #include "Type.h"
 #include "glm/vec3.hpp"
 #include <boost/asio/thread_pool.hpp>
+#include <boost/unordered/unordered_flat_map.hpp>
+#include <boost/unordered/unordered_flat_set.hpp>
 
 #include "Core/Utils/AsyncQueue.h"
+
 
 namespace Mc {
     constexpr int CHUNK_WIDTH = 16;
@@ -21,23 +24,20 @@ namespace Mc {
 
     struct ChunkPos {
         int x, z;
-
-        bool operator==(const ChunkPos &o) const { return x == o.x && z == o.z; }
-        bool operator!=(const ChunkPos &o) const { return x != o.x || z != o.z; }
+        auto operator<=>(const ChunkPos &o) const = default;
     };
+
+    inline std::size_t hash_value(const ChunkPos& p) {
+        std::size_t seed = 0;
+        boost::hash_combine(seed, p.x);
+        boost::hash_combine(seed, p.z);
+        return seed;
+    }
 
     struct ChunkMeshResult {
         std::vector<float> vertices;
         std::vector<unsigned int> indices;
         ChunkPos pos;
-    };
-
-    struct ChunkPosHash {
-        size_t operator()(const ChunkPos &p) const noexcept {
-            auto h1 = std::hash<int>{}(p.x);
-            auto h2 = std::hash<int>{}(p.z);
-            return h1 ^ (h2 + 0x9e3779b9 + (h1 << 6) + (h1 >> 2));
-        }
     };
 
     struct ChunkData {
@@ -54,38 +54,37 @@ namespace Mc {
 
     class World {
     public:
-        Block::Type GetBlockType(glm::vec3 position) const;
-
         World();
 
+        Block::Type GetBlockAt(glm::vec3 position) const;
         void SetBlockType(glm::vec3 position, Block::Type newType);
 
-        std::vector<ChunkPos> GetChunksToDraw();
-        std::vector<std::unique_ptr<ChunkMeshResult> > GetMeshResult();
-
         void BreakBlock(const glm::vec3 &pos, float damaging_time);
-
         void PlaceBlock(const glm::vec3 &pos, Block::Type blockType);
 
-        std::atomic<int> m_renderDistance{10};
-
+        void Update(glm::vec3 position);
         void OnImGuiRender();
 
-        void UpdateChunkLoading(glm::vec3 position);
+        const std::vector<ChunkPos>& GetChunksToDraw() const { return m_chunksToDraw; };
+        const std::vector<std::unique_ptr<ChunkMeshResult>> GetMeshResult();
+
+        int m_renderDistance{10};
 
     private:
-        static ChunkMeshResult SetChunkMesh(ChunkData blocks, std::array<ChunkData, 4> nblocks);
+        static ChunkMeshResult SetChunkMesh(const ChunkSnapshot& data);
 
         TerrainGenerator m_terrainGenerator;
         ChunkPos lastChunkPos{-9999, -9999};
 
-        boost::asio::thread_pool m_threadPool{3};
+        boost::asio::thread_pool m_threadPool{2};
         AsyncQueue<std::unique_ptr<ChunkMeshResult> > m_meshResults;
-        std::vector<ChunkPos> m_dirtyChunks;
         AsyncQueue<std::unique_ptr<ChunkData> > m_generatedChunks;
 
-        std::unordered_map<ChunkPos, std::unique_ptr<ChunkData>, ChunkPosHash> m_chunkData;
-        std::unordered_set<ChunkPos, ChunkPosHash> m_chunkGenerated{};
+        using ChunkMap = boost::unordered_flat_map<ChunkPos, std::shared_ptr<ChunkData>>;
+        using ChunkSet = boost::unordered_flat_set<ChunkPos>;
+        ChunkMap m_chunkData;
+        ChunkSet m_chunkGenerated;
+        ChunkSet m_dirtyChunks;
 
         struct ChunkOffset {
             int x, z;

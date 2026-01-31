@@ -104,7 +104,7 @@ namespace Mc {
         shader.Bind();
         texture.Bind();
         shader.SetUniformLocationMat4("u_MVP", mvp);
-        m_world.UpdateChunkLoading(m_player.position());
+        m_world.Update(m_player.position());
         for (const auto& meshResult : m_world.GetMeshResult())
         {
             auto [it, inserted] = m_chunksVao.try_emplace(meshResult->pos, nullptr);

@@ -17,20 +17,20 @@
 class ChunkVertexArray;
 
 namespace Mc {
-
     class GameLayer : public Core::Layer {
     public:
         GameLayer();
 
         void OnUpdate(float deltaTime) override;
 
-        bool OnMouseScrolledEvent(const Core::MouseScrolledEvent & mouse_scrolled_event);
+        bool OnMouseScrolledEvent(const Core::MouseScrolledEvent &mouse_scrolled_event);
 
         static std::vector<ChunkPos> ChunkPosToReload(glm::vec3 vec);
 
         glm::ivec3 getNeighbourPos(const glm::vec3 &blockPos, const glm::vec3 &reyPos);
 
         void OnRender() override;
+
         void OnEvent(Core::Event &event) override;
 
         bool OnMouseMovedEvent(Core::MouseMovedEvent &event);
@@ -47,7 +47,7 @@ namespace Mc {
         float spaceReleased = 0.0f;
         float m_LastSpaceTime = 0.0f;
 
-        std::unordered_map<ChunkPos,std::unique_ptr<ChunkVertexArray>,ChunkPosHash> m_chunksVao;
+        boost::unordered_flat_map<ChunkPos, std::unique_ptr<ChunkVertexArray> > m_chunksVao;
 
         Core::SelectionBoxMesh m_selectionBox;
         World m_world;

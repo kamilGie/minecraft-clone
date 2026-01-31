@@ -41,7 +41,7 @@ namespace Mc {
             for (int ix = minX; ix <= maxX; ++ix) {
                 for (int iy = minY; iy <= maxY; ++iy) {
                     for (int iz = minZ; iz <= maxZ; ++iz) {
-                            if (world.GetBlockType(glm::vec3(ix, iy, iz)) != Block::Type::AIR) return true;
+                            if (world.GetBlockAt(glm::vec3(ix, iy, iz)) != Block::Type::AIR) return true;
                     }
                 }
             }
@@ -185,7 +185,7 @@ namespace Mc {
             float stepThreshold = 3.0f;
 
             if (m_stepDistanceCounter > stepThreshold) {
-                const auto block = world.GetBlockType(m_position - glm::vec3{0, 0.1f, 0});
+                const auto block = world.GetBlockAt(m_position - glm::vec3{0, 0.1f, 0});
 
                 if (block != Block::Type::AIR) {
                     SoundManager::Play(Block::BlockStepSound.at(block));

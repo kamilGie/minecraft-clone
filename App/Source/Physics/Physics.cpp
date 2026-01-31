@@ -74,7 +74,7 @@ namespace Mc::Physics {
                 }
             }
 
-            if (world.GetBlockType(mapPos) != Block::Type::AIR) {
+            if (world.GetBlockAt(mapPos) != Block::Type::AIR) {
                     return RaycastHit(mapPos, faceNormal);
                 }
         }
