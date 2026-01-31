@@ -2,7 +2,7 @@
 #include "World.h"
 #include "Core/Log/Log.h"
 
-void Mc::TerrainGenerator::FillChunk(GeneratedChunkData& data) const {
+void Mc::TerrainGenerator::FillChunk(ChunkData& data) const {
     // --- USTAWIENIA ---
     const int WATER_LEVEL = 62;
     const float BASE_HEIGHT = 68.0f; // Trochę wyżej, żeby było więcej lądu
