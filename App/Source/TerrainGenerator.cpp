@@ -140,5 +140,8 @@ void Mc::TerrainGenerator::FillChunk(ChunkData& data) const {
             }
         }
     }
+
+
+
     LOG_TRACE("filled chunk blocks for chunk ({0}, {1})", data.pos.x, data.pos.z);
 }

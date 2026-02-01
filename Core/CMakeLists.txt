@@ -68,6 +68,7 @@ target_link_libraries(Core glm)
 target_link_libraries(Core imgui)
 target_link_libraries(Core spdlog::spdlog)
 target_link_libraries(Core Boost::asio)
+target_link_libraries(Core Boost::heap)
 
 target_include_directories(Core PUBLIC "Source" "vendor")
 target_include_directories(Core PUBLIC "Source" "vendor/stb")

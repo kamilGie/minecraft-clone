@@ -71,7 +71,7 @@ namespace Mc {
             it->second->SetBlockType(x, y, z, newType);
         }
 
-        m_dirtyChunks.insert({{chunkPos},std::nullopt,true});
+        m_updateQueue.Push(chunkPos, distance(chunkPos));
     }
 
 
@@ -83,16 +83,16 @@ namespace Mc {
                 it->second->light = std::move(res->updatedLight);
             }
             if (res->updatedLightChunks[0])
-                m_dirtyChunks.insert(DirtyChunk{{res->pos.x - 1, res->pos.z}, {ChunkNeighbour::LEFT}});
+                m_updateQueue.Push({res->pos.x - 1, res->pos.z}, distance({res->pos.x - 1, res->pos.z} ), 0b0001);
 
             if (res->updatedLightChunks[1])
-                m_dirtyChunks.insert(DirtyChunk{{res->pos.x + 1, res->pos.z}, {ChunkNeighbour::RIGHT}});
+                m_updateQueue.Push({res->pos.x + 1, res->pos.z}, distance({res->pos.x + 1, res->pos.z}),0b0010);
 
             if (res->updatedLightChunks[2])
-                m_dirtyChunks.insert(DirtyChunk{{res->pos.x, res->pos.z - 1}, {ChunkNeighbour::FRONT}});
+                m_updateQueue.Push({res->pos.x, res->pos.z - 1}, distance({res->pos.x, res->pos.z - 1}),0b0100);
 
             if (res->updatedLightChunks[3])
-                m_dirtyChunks.insert(DirtyChunk{{res->pos.x, res->pos.z + 1}, {ChunkNeighbour::BACK}});
+                m_updateQueue.Push({res->pos.x, res->pos.z + 1}, distance({res->pos.x, res->pos.z + 1}),0b1000);
         }
         return result;
     }
@@ -126,24 +126,32 @@ namespace Mc {
         LOG_TRACE("place {0} at {1}", blockType, pos);
     }
 
+    int World::distance(ChunkPos chunkPos) {
+        int dx = lastChunkPos.x - chunkPos.x;
+        int dz = lastChunkPos.z - chunkPos.z;
+        return dx * dx + dz * dz;
+    }
+
     void World::Update(float deltaTime, glm::vec3 position) {
         for (auto &genChunk: m_generatedChunks.PopAll()) {
             const auto pos = genChunk->pos;
-            m_dirtyChunks.insert({pos});
-            m_dirtyChunks.insert({pos.x + 1, pos.z});
-            m_dirtyChunks.insert({pos.x - 1, pos.z});
-            m_dirtyChunks.insert({pos.x, pos.z + 1});
-            m_dirtyChunks.insert({pos.x, pos.z - 1});
+            m_updateQueue.Push(pos, distance(pos));
+            m_updateQueue.Push({pos.x + 1, pos.z}, distance({pos.x + 1, pos.z}));
+            m_updateQueue.Push({pos.x - 1, pos.z}, distance({pos.x - 1, pos.z}));
+            m_updateQueue.Push({pos.x, pos.z + 1}, distance({pos.x, pos.z + 1}));
+            m_updateQueue.Push({pos.x, pos.z - 1}, distance({pos.x, pos.z - 1}));
             m_chunkData[pos] = std::move(genChunk);
         }
 
+        while (!m_updateQueue.Empty() && m_activeThreadsCount < MAX_WORKER_THREADS) {
+            ChunkUpdateTask task = m_updateQueue.Pop();
 
-        for (const auto &dirty_chunk: m_dirtyChunks) {
-            ChunkPos cPos = {dirty_chunk.pos.x, dirty_chunk.pos.z};
-            ChunkPos lPos = {dirty_chunk.pos.x - 1, dirty_chunk.pos.z};
-            ChunkPos rPos = {dirty_chunk.pos.x + 1, dirty_chunk.pos.z};
-            ChunkPos fPos = {dirty_chunk.pos.x, dirty_chunk.pos.z - 1};
-            ChunkPos bPos = {dirty_chunk.pos.x, dirty_chunk.pos.z + 1};
+            // TO FIX : check if its necesery to update it
+            ChunkPos cPos = {task.pos.x, task.pos.z};
+            ChunkPos lPos = {task.pos.x - 1, task.pos.z};
+            ChunkPos rPos = {task.pos.x + 1, task.pos.z};
+            ChunkPos fPos = {task.pos.x, task.pos.z - 1};
+            ChunkPos bPos = {task.pos.x, task.pos.z + 1};
             if (
                 m_chunkData.contains(cPos) &&
                 m_chunkData.contains(lPos) &&
@@ -152,25 +160,27 @@ namespace Mc {
                 m_chunkData.contains(bPos)
             ) {
                 auto snapshot = std::make_shared<ChunkSnapshot>();
+
                 snapshot->center = *m_chunkData.at(cPos);
                 snapshot->left = *m_chunkData.at(lPos);
                 snapshot->right = *m_chunkData.at(rPos);
                 snapshot->front = *m_chunkData.at(fPos);
                 snapshot->back = *m_chunkData.at(bPos);
+                ++m_activeThreadsCount;
 
-                boost::asio::post(dirty_chunk.priority ? m_urgentPool : m_backgroundPool, [this, snapshot,dirty_chunk] {
+                boost::asio::post(m_backgroundPool, [this, snapshot,task] {
                     auto start = std::chrono::high_resolution_clock::now();
-                    std::bitset<4> updatedLightChunks = ComputeLight(snapshot,dirty_chunk.trigeringChunk);
+                    std::bitset<4> updatedLightChunks = ComputeLight(snapshot, task);
                     auto end = std::chrono::high_resolution_clock::now();
                     std::chrono::duration<double> elapsed_seconds = end - start;
                     LOG_TRACE("ComputeLight took: {0} ms", elapsed_seconds.count());
                     auto res = std::make_unique<ChunkMeshResult>(SetChunkMesh(*snapshot));
                     res->updatedLightChunks = updatedLightChunks;
                     m_meshResults.Push(std::move(res));
+                    --m_activeThreadsCount;
                 });
             }
         }
-        m_dirtyChunks.clear();
 
         auto centerChunkPos = PositionToChunkPos(position);
         if (centerChunkPos == lastChunkPos) return;

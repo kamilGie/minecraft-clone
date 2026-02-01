@@ -107,7 +107,7 @@ set_target_properties(spdlog PROPERTIES FOLDER "Dependencies")
 # boost
 find_package(Boost 1.84.0 QUIET CONFIG)
 if (NOT Boost_FOUND)
-    set(BOOST_INCLUDE_LIBRARIES asio)
+    set(BOOST_INCLUDE_LIBRARIES asio heap)
     set(BOOST_ENABLE_CMAKE ON)
     FetchContent_Declare(
             Boost

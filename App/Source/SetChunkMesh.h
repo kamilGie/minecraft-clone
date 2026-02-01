@@ -10,8 +10,7 @@ namespace Mc {
         int x, y, z;
     };
 
-    inline std::bitset<4> ComputeLight(const std::shared_ptr<ChunkSnapshot> &shared,
-                                       std::optional<ChunkNeighbour> trigeringChunk) {
+    inline std::bitset<4> ComputeLight(const std::shared_ptr<ChunkSnapshot> &shared, const ChunkUpdateTask& updateTask ) {
         std::bitset<4> res{};
         auto GetLightFromSnapshot = [shared](int x, int y, int z) -> uint8_t {
             if (x < 0) {
@@ -49,7 +48,7 @@ namespace Mc {
 
         std::queue<LightNode> lightQueue;
 
-        if (!trigeringChunk.has_value()) {
+        if (true) {
             shared->center.light.fill(0);
             for (int x = 0; x < CHUNK_WIDTH; ++x) {
                 for (int z = 0; z < CHUNK_WIDTH; ++z) {
