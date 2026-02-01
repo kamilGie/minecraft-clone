@@ -99,7 +99,7 @@ namespace Mc {
 
     void World::BreakBlock(const glm::vec3 &pos, float m_damaging_time) {
         Block::Type blockType = GetBlockAt(pos);
-        if (m_damaging_time < 0.3) {
+        if (m_damaging_time < 0.1) {
             return;
         }
 

@@ -64,7 +64,7 @@ namespace Mc {
     };
 
     struct BlockChange {
-        glm::ivec3 pos;
+        glm::vec3 pos;
         Block::Type type;
     };
 

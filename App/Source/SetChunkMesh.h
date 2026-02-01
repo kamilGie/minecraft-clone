@@ -5,10 +5,15 @@
 #include <chrono>
 #include <ranges>
 
+
 namespace Mc {
     struct LightNode {
         int x, y, z;
     };
+
+    inline int fast_mod(const int x) {
+        return x & (Mc::CHUNK_WIDTH - 1);
+    }
 
     inline std::bitset<4> ComputeLight(const std::shared_ptr<ChunkSnapshot> &shared,
                                        const ChunkUpdateTask &updateTask) {
@@ -103,16 +108,102 @@ namespace Mc {
         };
         if (updateTask.placedBlock) {
             const auto pos = updateTask.placedBlock->pos;
+
+            int x = fast_mod(static_cast<int>(std::floor(pos.x)));
+            int z = fast_mod(static_cast<int>(std::floor(pos.z)));
+            int y = pos.y;
             if (Block::TransparentBlocks.contains(updateTask.placedBlock->type)) {
                 uint8_t max_light = 0;
                 for (auto n: neighbors) {
-                    max_light = std::max(max_light, GetLightFromSnapshot(n.dx + pos.x, n.dy + pos.y, n.dz + pos.z));
+                    max_light = std::max(max_light, GetLightFromSnapshot(n.dx + x, n.dy + y, n.dz + pos.z));
                 }
                 if (max_light >= 1) {
-                    shared->center.SetLight(pos.x, pos.y, pos.z, max_light - 1);
-                    lightQueue.emplace(pos.x, pos.y, pos.z);
+                    shared->center.SetLight(x, y, z, max_light - 1);
+                    lightQueue.emplace(x, y, z);
                 }
                 LOG_TRACE("block change: {0} newLightAtPlace {1}", updateTask.placedBlock->type, max_light-1);
+            } else {
+                struct LightRemovalNode {
+                    int x, y, z;
+                    uint8_t light;
+                };
+
+                uint8_t startLight = shared->center.GetLight(x, y, z);
+                std::queue<LightRemovalNode> blackQueue;
+                blackQueue.emplace(x, y, z, startLight);
+
+                while (!blackQueue.empty()) {
+                    auto [bx, by, bz,currentVal] = blackQueue.front();
+                    blackQueue.pop();
+                    shared->center.SetLight(bx, by, bz, 0);
+
+                    for (const auto &offset: neighbors) {
+                        int nx = bx + offset.dx;
+                        int ny = by + offset.dy;
+                        int nz = bz + offset.dz;
+
+                        if (ny < 0 || ny >= CHUNK_HEIGHT) continue;
+
+                        if (uint8_t neighborLight = GetLightFromSnapshot(nx, ny, nz); neighborLight < currentVal) {
+                            if (Block::TransparentBlocks.contains(GetBlockTypeFromSnapshot(nx, ny, nz))) {
+                                if (nx < 0) {
+                                    res[0] = true;
+                                    LOG_TRACE("blocked light at {} {} {}", bx + shared->center.pos.x * CHUNK_WIDTH, y,
+                                              bz +shared->center.pos.z*CHUNK_WIDTH);
+                                    continue;
+                                } // LEFT (-X)
+                                if (nx >= CHUNK_WIDTH) {
+                                    res[1] = true;
+                                    LOG_TRACE("blocked light at {} {} {}", bx + shared->center.pos.x * CHUNK_WIDTH, y,
+                                              bz +shared->center.pos.z*CHUNK_WIDTH);
+                                    continue;
+                                } // RIGHT (+X)
+                                if (nz < 0) {
+                                    res[2] = true;
+                                    LOG_TRACE("blocked light at {} {} {}", bx + shared->center.pos.x * CHUNK_WIDTH, y,
+                                              bz +shared->center.pos.z*CHUNK_WIDTH);
+                                    continue;
+                                } // FRONT (-Z)?
+                                if (nz >= CHUNK_WIDTH) {
+                                    res[3] = true;
+                                    LOG_TRACE("blocked light at {} {} {}", bx + shared->center.pos.x * CHUNK_WIDTH, y,
+                                              bz +shared->center.pos.z*CHUNK_WIDTH);
+                                    continue;
+                                } // BACK (+Z)?
+                                if (currentVal > 1) {
+                                    blackQueue.emplace(nx, ny, nz, currentVal - 1);
+                                }
+                            }
+                        } else if (uint8_t neighborLight = GetLightFromSnapshot(nx, ny, nz);
+                            neighborLight >= currentVal) {
+                            if (nx < 0) {
+                                res[0] = true;
+                                LOG_TRACE("blocked light at {} {} {}", bx + shared->center.pos.x * CHUNK_WIDTH, y,
+                                          bz +shared->center.pos.z*CHUNK_WIDTH);
+                                continue;
+                            } // LEFT (-X)
+                            if (nx >= CHUNK_WIDTH) {
+                                res[1] = true;
+                                LOG_TRACE("blocked light at {} {} {}", bx + shared->center.pos.x * CHUNK_WIDTH, y,
+                                          bz +shared->center.pos.z*CHUNK_WIDTH);
+                                continue;
+                            } // RIGHT (+X)
+                            if (nz < 0) {
+                                res[2] = true;
+                                LOG_TRACE("blocked light at {} {} {}", bx + shared->center.pos.x * CHUNK_WIDTH, y,
+                                          bz +shared->center.pos.z*CHUNK_WIDTH);
+                                continue;
+                            } // FRONT (-Z)?
+                            if (nz >= CHUNK_WIDTH) {
+                                res[3] = true;
+                                LOG_TRACE("blocked light at {} {} {}", bx + shared->center.pos.x * CHUNK_WIDTH, y,
+                                          bz +shared->center.pos.z*CHUNK_WIDTH);
+                                continue;
+                            } // BACK (+Z)?
+                            lightQueue.emplace(nx, ny, nz);
+                        }
+                    }
+                }
             }
         }
 
@@ -174,15 +265,19 @@ namespace Mc {
 
 
         if (updateTask.placedBlock) {
-            if (updateTask.placedBlock->pos.x == 0) {
+            auto pos = updateTask.placedBlock->pos;
+            int x = fast_mod(static_cast<int>(std::floor(pos.x)));
+            int z = fast_mod(static_cast<int>(std::floor(pos.z)));
+            int y = pos.y;
+            if (x == 0) {
                 res.set(0, true);
-            } else if (updateTask.placedBlock->pos.x == CHUNK_WIDTH - 1) {
+            } else if (x == CHUNK_WIDTH - 1) {
                 res.set(1, true);
             }
 
-            if (updateTask.placedBlock->pos.z == 0) {
+            if (z == 0) {
                 res.set(2, true);
-            } else if (updateTask.placedBlock->pos.z == CHUNK_WIDTH - 1) {
+            } else if (z == CHUNK_WIDTH - 1) {
                 res.set(3, true);
             }
         }
