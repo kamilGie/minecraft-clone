@@ -43,8 +43,10 @@ namespace Mc {
         ChunkPos pos{};
 
         void SetBlockType(int x, int y, int z, Block::Type);
-
         Block::Type GetBlockType(int x, int y, int z) const;
+
+        void SetLight(int x, int y, int z, uint8_t light);
+        uint8_t GetLight(int x, int y, int z) const;
 
         std::array<Block::Type, CHUNK_VOLUME> blocks{};
         std::array<uint8_t, CHUNK_VOLUME> light{};
@@ -78,8 +80,8 @@ namespace Mc {
         TerrainGenerator m_terrainGenerator;
         ChunkPos lastChunkPos{-9999, -9999};
 
-        boost::asio::thread_pool m_backgroundPool{5};
-        boost::asio::thread_pool m_urgentPool{1};
+        boost::asio::thread_pool m_backgroundPool{2};
+        boost::asio::thread_pool m_urgentPool{2};
         AsyncQueue<std::unique_ptr<ChunkMeshResult> > m_meshResults;
         AsyncQueue<std::unique_ptr<ChunkData> > m_generatedChunks;
 

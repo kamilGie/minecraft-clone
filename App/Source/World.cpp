@@ -33,6 +33,20 @@ namespace Mc {
         return blocks[x + z * CHUNK_WIDTH + y * CHUNK_AREA];
     }
 
+    void ChunkData::SetLight(int x, int y, int z, uint8_t newLight) {
+        assert(x >= 0 && x < CHUNK_WIDTH);
+        assert(y >= 0 && y < CHUNK_HEIGHT);
+        assert(z >= 0 && z < CHUNK_WIDTH);
+        light[x + z * CHUNK_WIDTH + y * CHUNK_AREA] = newLight;
+    }
+
+    uint8_t ChunkData::GetLight(int x, int y, int z) const {
+        if (y < 0 || y >= CHUNK_HEIGHT) { return 15; }
+        assert(x >= 0 && x < CHUNK_WIDTH);
+        assert(z >= 0 && z < CHUNK_WIDTH);
+        return light[x + z * CHUNK_WIDTH + y * CHUNK_AREA];
+    }
+
     Block::Type World::GetBlockAt(glm::vec3 position) const {
         ChunkPos chunkPos = PositionToChunkPos(position);
 
@@ -50,24 +64,32 @@ namespace Mc {
         const ChunkPos mainChunkPos = PositionToChunkPos(vec);
         std::vector<ChunkPos> result;
 
-        const int x = static_cast<int>(std::floor(vec.x));
-        const int z = static_cast<int>(std::floor(vec.z));
-
-        const int localX = fast_mod(x);
-        const int localZ = fast_mod(z);
-        if (localX == 0) {
-            result.emplace_back(ChunkPos{mainChunkPos.x - 1, mainChunkPos.z});
-        } else if (localX == CHUNK_WIDTH - 1) {
-            result.emplace_back(ChunkPos{mainChunkPos.x + 1, mainChunkPos.z});
-        }
-
-        if (localZ == 0) {
-            result.emplace_back(ChunkPos{mainChunkPos.x, mainChunkPos.z - 1});
-        } else if (localZ == CHUNK_WIDTH - 1) {
-            result.emplace_back(ChunkPos{mainChunkPos.x, mainChunkPos.z + 1});
-        }
+        // const int x = static_cast<int>(std::floor(vec.x));
+        // const int z = static_cast<int>(std::floor(vec.z));
+        //
+        // const int localX = fast_mod(x);
+        // const int localZ = fast_mod(z);
+        // if (localX == 0) {
+        //     result.emplace_back(ChunkPos{mainChunkPos.x - 1, mainChunkPos.z});
+        // } else if (localX == CHUNK_WIDTH - 1) {
+        //     result.emplace_back(ChunkPos{mainChunkPos.x + 1, mainChunkPos.z});
+        // }
+        //
+        // if (localZ == 0) {
+        //     result.emplace_back(ChunkPos{mainChunkPos.x, mainChunkPos.z - 1});
+        // } else if (localZ == CHUNK_WIDTH - 1) {
+        //     result.emplace_back(ChunkPos{mainChunkPos.x, mainChunkPos.z + 1});
+        // }
 
         result.emplace_back(mainChunkPos);
+        result.emplace_back(ChunkPos{mainChunkPos.x - 1, mainChunkPos.z});
+        result.emplace_back(ChunkPos{mainChunkPos.x + 1, mainChunkPos.z});
+        result.emplace_back(ChunkPos{mainChunkPos.x , mainChunkPos.z+1});
+        result.emplace_back(ChunkPos{mainChunkPos.x , mainChunkPos.z-1});
+        result.emplace_back(ChunkPos{mainChunkPos.x - 1, mainChunkPos.z-1});
+        result.emplace_back(ChunkPos{mainChunkPos.x + 1, mainChunkPos.z-1});
+        result.emplace_back(ChunkPos{mainChunkPos.x - 1, mainChunkPos.z+1});
+        result.emplace_back(ChunkPos{mainChunkPos.x - 1, mainChunkPos.z-1});
         return result;
     }
 
@@ -140,8 +162,8 @@ namespace Mc {
             m_dirtyChunksLowPriority.insert({pos.x, pos.z - 1});
             m_dirtyChunksLowPriority.insert({pos.x + 1, pos.z + 1});
             m_dirtyChunksLowPriority.insert({pos.x - 1, pos.z - 1});
-            m_dirtyChunksLowPriority.insert({pos.x - 1, pos.z + 1});
             m_dirtyChunksLowPriority.insert({pos.x + 1, pos.z - 1});
+            m_dirtyChunksLowPriority.insert({pos.x - 1, pos.z + 1});
             m_chunkData[pos] = std::move(genChunk);
         }
 
@@ -154,7 +176,7 @@ namespace Mc {
             ChunkPos bPos = {chunkMesh.x, chunkMesh.z + 1};
             ChunkPos flPos = {chunkMesh.x - 1, chunkMesh.z - 1};
             ChunkPos frPos = {chunkMesh.x + 1, chunkMesh.z - 1};
-            ChunkPos blPos = {chunkMesh.x + 1, chunkMesh.z - 1};
+            ChunkPos blPos = {chunkMesh.x - 1, chunkMesh.z + 1};
             ChunkPos brPos = {chunkMesh.x + 1, chunkMesh.z + 1};
             if (
                 m_chunkData.contains(cPos) &&
@@ -179,7 +201,11 @@ namespace Mc {
                 snapshot->backRight = *m_chunkData.at(brPos);
 
                 boost::asio::post(m_urgentPool, [this, snapshot] {
+                    auto start = std::chrono::high_resolution_clock::now();
                     ComputeLight(snapshot);
+                    auto end = std::chrono::high_resolution_clock::now();
+                    std::chrono::duration<double> elapsed_seconds = end - start;
+                    LOG_TRACE("ComputeLight took: {0} ms", elapsed_seconds.count());
                     m_meshResults.Push(std::make_unique<ChunkMeshResult>(SetChunkMesh(std::move(*snapshot))));
                 });
             }
@@ -194,7 +220,7 @@ namespace Mc {
             ChunkPos bPos = {chunkMesh.x, chunkMesh.z + 1};
             ChunkPos flPos = {chunkMesh.x - 1, chunkMesh.z - 1};
             ChunkPos frPos = {chunkMesh.x + 1, chunkMesh.z - 1};
-            ChunkPos blPos = {chunkMesh.x + 1, chunkMesh.z - 1};
+            ChunkPos blPos = {chunkMesh.x - 1, chunkMesh.z + 1};
             ChunkPos brPos = {chunkMesh.x + 1, chunkMesh.z + 1};
             if (
                 m_chunkData.contains(cPos) &&
