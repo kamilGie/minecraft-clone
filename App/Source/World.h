@@ -54,6 +54,7 @@ namespace Mc {
 
         std::array<Block::Type, CHUNK_VOLUME> blocks{};
         std::array<uint8_t, CHUNK_VOLUME> light{};
+
     };
 
     struct ChunkSnapshot {

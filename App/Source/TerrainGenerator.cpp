@@ -2,7 +2,7 @@
 #include "World.h"
 #include "Core/Log/Log.h"
 
-void Mc::TerrainGenerator::FillChunk(ChunkData& data) const {
+void Mc::TerrainGenerator::FillChunk(ChunkData &data) const {
     // --- USTAWIENIA ---
     const int WATER_LEVEL = 62;
     const float BASE_HEIGHT = 68.0f; // Trochę wyżej, żeby było więcej lądu
@@ -141,6 +141,59 @@ void Mc::TerrainGenerator::FillChunk(ChunkData& data) const {
         }
     }
 
+
+    struct LightNode {
+        int x, y, z;
+    };
+    std::queue<LightNode> lightQueue;
+    assert(std::ranges::all_of(data.light,[](auto light){return light==0;}));
+    for (int x = 0; x < CHUNK_WIDTH; ++x) {
+        for (int z = 0; z < CHUNK_WIDTH; ++z) {
+            bool sunlight = true;
+            for (int y = CHUNK_HEIGHT - 1; y >= 0; --y) {
+                Block::Type type = data.GetBlockType(x, y, z);
+
+                if (Block::TransparentBlocks.contains(type)) {
+                    if (sunlight) {
+                        data.SetLight(x, y, z, 15);
+                        lightQueue.emplace(x, y, z);
+                    }
+                } else {
+                    sunlight = false;
+                    break;
+                }
+            }
+        }
+    }
+
+    while (!lightQueue.empty()) {
+        auto [x, y, z] = lightQueue.front();
+        lightQueue.pop();
+
+        uint8_t currentLight = data.GetLight(x, y, z);
+        if (currentLight <= 1) continue;
+
+        struct Offset {
+            int dx, dy, dz;
+        };
+        const Offset neighbors[] = {
+            {1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}
+        };
+        for (const auto &offset: neighbors) {
+            int nx = x + offset.dx;
+            int ny = y + offset.dy;
+            int nz = z + offset.dz;
+
+            if (ny < 0 || ny >= CHUNK_HEIGHT || nx< 0 || nx>=CHUNK_WIDTH || nz<0||nz>= CHUNK_WIDTH) continue;
+
+            if (uint8_t neighborLight = data.GetLight(nx, ny, nz); neighborLight < currentLight - 1) {
+                if (Block::TransparentBlocks.contains(data.GetBlockType(nx, ny, nz))) {
+                    data.SetLight(nx, ny, nz, currentLight - 1);
+                    lightQueue.emplace(nx, ny, nz);
+                }
+            }
+        }
+    }
 
 
     LOG_TRACE("filled chunk blocks for chunk ({0}, {1})", data.pos.x, data.pos.z);
