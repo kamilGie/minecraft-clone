@@ -10,7 +10,8 @@ namespace Mc {
         int x, y, z;
     };
 
-    inline std::bitset<4> ComputeLight(const std::shared_ptr<ChunkSnapshot> &shared, const ChunkUpdateTask& updateTask ) {
+    inline std::bitset<4> ComputeLight(const std::shared_ptr<ChunkSnapshot> &shared,
+                                       const ChunkUpdateTask &updateTask) {
         std::bitset<4> res{};
         auto GetLightFromSnapshot = [shared](int x, int y, int z) -> uint8_t {
             if (x < 0) {
@@ -52,7 +53,8 @@ namespace Mc {
                 // 1. LEFT (Sąsiad z lewej X-1 -> My X=0)
                 // Sprawdzamy czy blok u nas (0, y, i) jest przezroczysty, żeby przyjąć światło
 
-                if (updateTask.trigeredChunk[0]&& Block::TransparentBlocks.contains(shared->center.GetBlockType(0, y, i))) {
+                if (updateTask.trigeredChunk[0] && Block::TransparentBlocks.contains(
+                        shared->center.GetBlockType(0, y, i))) {
                     if (auto light = shared->left.GetLight(CHUNK_WIDTH - 1, y, i);
                         light > shared->center.GetLight(0, y, i) + 1) {
                         shared->center.SetLight(0, y, i, light - 1);
@@ -61,7 +63,8 @@ namespace Mc {
                 }
 
                 // 2. RIGHT (Sąsiad z prawej X+1 -> My X=15)
-                if (updateTask.trigeredChunk[1] &&  Block::TransparentBlocks.contains(shared->center.GetBlockType(CHUNK_WIDTH - 1, y, i))) {
+                if (updateTask.trigeredChunk[1] && Block::TransparentBlocks.contains(
+                        shared->center.GetBlockType(CHUNK_WIDTH - 1, y, i))) {
                     if (auto light = shared->right.GetLight(0, y, i);
                         light > shared->center.GetLight(CHUNK_WIDTH - 1, y, i) + 1) {
                         shared->center.SetLight(CHUNK_WIDTH - 1, y, i, light - 1);
@@ -70,7 +73,8 @@ namespace Mc {
                 }
 
                 // 3. Front (Sąsiad z przodu Z-1 -> My Z=0)
-                if (updateTask.trigeredChunk[2] && Block::TransparentBlocks.contains(shared->center.GetBlockType(i, y, 0))) {
+                if (updateTask.trigeredChunk[2] && Block::TransparentBlocks.contains(
+                        shared->center.GetBlockType(i, y, 0))) {
                     if (auto light = shared->front.GetLight(i, y, CHUNK_WIDTH - 1);
                         light > shared->center.GetLight(i, y, 0) + 1) {
                         shared->center.SetLight(i, y, 0, light - 1);
@@ -79,7 +83,8 @@ namespace Mc {
                 }
 
                 // 4. BAck (Sąsiad z tyłu Z+1 -> My Z=15)
-                if (updateTask.trigeredChunk[3] && Block::TransparentBlocks.contains(shared->center.GetBlockType(i, y, CHUNK_WIDTH - 1))) {
+                if (updateTask.trigeredChunk[3] && Block::TransparentBlocks.contains(
+                        shared->center.GetBlockType(i, y, CHUNK_WIDTH - 1))) {
                     if (auto light = shared->back.GetLight(i, y, 0);
                         light > shared->center.GetLight(i, y, CHUNK_WIDTH - 1) + 1) {
                         // POPRAWKA TUTAJ: Używamy 'i' jako X, a 'CHUNK_WIDTH-1' jako Z
@@ -87,6 +92,27 @@ namespace Mc {
                         lightQueue.emplace(i, y, CHUNK_WIDTH - 1);
                     }
                 }
+            }
+        }
+
+        struct Offset {
+            int dx, dy, dz;
+        };
+        const Offset neighbors[] = {
+            {1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}
+        };
+        if (updateTask.placedBlock) {
+            const auto pos = updateTask.placedBlock->pos;
+            if (Block::TransparentBlocks.contains(updateTask.placedBlock->type)) {
+                uint8_t max_light = 0;
+                for (auto n: neighbors) {
+                    max_light = std::max(max_light, GetLightFromSnapshot(n.dx + pos.x, n.dy + pos.y, n.dz + pos.z));
+                }
+                if (max_light >= 1) {
+                    shared->center.SetLight(pos.x, pos.y, pos.z, max_light - 1);
+                    lightQueue.emplace(pos.x, pos.y, pos.z);
+                }
+                LOG_TRACE("block change: {0} newLightAtPlace {1}", updateTask.placedBlock->type, max_light-1);
             }
         }
 
@@ -102,12 +128,6 @@ namespace Mc {
             uint8_t currentLight = shared->center.GetLight(x, y, z);
             if (currentLight <= 1) continue;
 
-            struct Offset {
-                int dx, dy, dz;
-            };
-            const Offset neighbors[] = {
-                {1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}
-            };
             for (const auto &offset: neighbors) {
                 int nx = x + offset.dx;
                 int ny = y + offset.dy;
@@ -119,19 +139,26 @@ namespace Mc {
                     if (Block::TransparentBlocks.contains(GetBlockTypeFromSnapshot(nx, ny, nz))) {
                         if (nx < 0) {
                             res[0] = true;
-                            LOG_TRACE("lights come throug at {} {} {}", x + shared->center.pos.x * CHUNK_WIDTH,y,z +shared->center.pos.z*CHUNK_WIDTH);
+                            LOG_TRACE("lights come through at {} {} {}", x + shared->center.pos.x * CHUNK_WIDTH, y,
+                                      z +shared->center.pos.z*CHUNK_WIDTH);
                             continue;
                         } // LEFT (-X)
                         if (nx >= CHUNK_WIDTH) {
                             res[1] = true;
+                            LOG_TRACE("lights come through at {} {} {}", x + shared->center.pos.x * CHUNK_WIDTH, y,
+                                      z +shared->center.pos.z*CHUNK_WIDTH);
                             continue;
                         } // RIGHT (+X)
                         if (nz < 0) {
                             res[2] = true;
+                            LOG_TRACE("lights come through at {} {} {}", x + shared->center.pos.x * CHUNK_WIDTH, y,
+                                      z +shared->center.pos.z*CHUNK_WIDTH);
                             continue;
                         } // FRONT (-Z)?
                         if (nz >= CHUNK_WIDTH) {
                             res[3] = true;
+                            LOG_TRACE("lights come through at {} {} {}", x + shared->center.pos.x * CHUNK_WIDTH, y,
+                                      z +shared->center.pos.z*CHUNK_WIDTH);
                             continue;
                         } // BACK (+Z)?
                         shared->center.SetLight(nx, ny, nz, currentLight - 1);
@@ -144,6 +171,22 @@ namespace Mc {
         end = std::chrono::high_resolution_clock::now();
         std::chrono::duration<double> elapsed_secondsQueue = end - start;
         LOG_TRACE("ComputeLightQueue took: {0} s", elapsed_secondsQueue.count());
+
+
+        if (updateTask.placedBlock) {
+            if (updateTask.placedBlock->pos.x == 0) {
+                res.set(0, true);
+            } else if (updateTask.placedBlock->pos.x == CHUNK_WIDTH - 1) {
+                res.set(1, true);
+            }
+
+            if (updateTask.placedBlock->pos.z == 0) {
+                res.set(2, true);
+            } else if (updateTask.placedBlock->pos.z == CHUNK_WIDTH - 1) {
+                res.set(3, true);
+            }
+        }
+
         return res;
     }
 

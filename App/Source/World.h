@@ -63,10 +63,16 @@ namespace Mc {
         ChunkData frontLeft, frontRight, backLeft, backRight;
     };
 
+    struct BlockChange {
+        glm::ivec3 pos;
+        Block::Type type;
+    };
+
     struct ChunkUpdateTask {
         ChunkPos pos;
         int distanceToPlayer;
         std::bitset<4> trigeredChunk;
+        std::optional<BlockChange> placedBlock=std::nullopt;
 
         bool operator<(const ChunkUpdateTask &other) const {
             return distanceToPlayer > other.distanceToPlayer;
@@ -80,7 +86,11 @@ namespace Mc {
         boost::unordered_flat_map<ChunkPos, HeapType::handle_type> m_lookup;
 
     public:
-        void Push(ChunkPos pos, int dist, std::bitset<4> trigeredChunk = 0b1111) {
+        void Push(ChunkPos pos, int dist, std::optional<BlockChange> block) {
+            Push(pos,dist,0b0000,block);
+        }
+
+        void Push(ChunkPos pos, int dist, std::bitset<4> trigeredChunk = 0b1111,std::optional<BlockChange> block=std::nullopt) {
             auto it = m_lookup.find(pos);
 
             if (it != m_lookup.end()) {
@@ -101,7 +111,7 @@ namespace Mc {
                     m_queue.increase(handle);
                 }
             } else {
-                ChunkUpdateTask newTask{pos, dist, trigeredChunk};
+                ChunkUpdateTask newTask{pos, dist, trigeredChunk,block};
 
                 auto handle = m_queue.push(newTask);
                 m_lookup.emplace(pos, handle);
