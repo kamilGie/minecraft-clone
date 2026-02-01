@@ -32,11 +32,13 @@ namespace Mc {
         return seed;
     }
 
+
     struct ChunkMeshResult {
         std::vector<float> vertices;
         std::vector<unsigned int> indices;
         ChunkPos pos;
         std::array<uint8_t, CHUNK_VOLUME> updatedLight{};
+        std::bitset<4> updatedLightChunks{};
     };
 
     struct ChunkData {
@@ -57,6 +59,26 @@ namespace Mc {
         ChunkData left, right, front, back;
         ChunkData frontLeft, frontRight, backLeft, backRight;
     };
+
+    enum class ChunkNeighbour {
+        LEFT,
+        RIGHT,
+        FRONT,
+        BACK
+    };
+
+    struct DirtyChunk {
+        ChunkPos pos{};
+        std::optional<ChunkNeighbour> trigeringChunk=std::nullopt;
+        bool priority{false};
+        auto operator<=>(const DirtyChunk &) const = default;
+    };
+
+    inline std::size_t hash_value(const DirtyChunk &p) {
+        std::size_t seed = 0;
+        boost::hash_combine(seed, p.pos);
+        return seed;
+    }
 
     class World {
     public:
@@ -80,17 +102,17 @@ namespace Mc {
         TerrainGenerator m_terrainGenerator;
         ChunkPos lastChunkPos{-9999, -9999};
 
-        boost::asio::thread_pool m_backgroundPool{2};
+        boost::asio::thread_pool m_backgroundPool{1};
         boost::asio::thread_pool m_urgentPool{2};
         AsyncQueue<std::unique_ptr<ChunkMeshResult> > m_meshResults;
         AsyncQueue<std::unique_ptr<ChunkData> > m_generatedChunks;
 
         using ChunkMap = boost::unordered_flat_map<ChunkPos, std::shared_ptr<ChunkData> >;
+        using DirtyChunkSet = boost::unordered_flat_set<DirtyChunk>;
         using ChunkSet = boost::unordered_flat_set<ChunkPos>;
         ChunkMap m_chunkData;
         ChunkSet m_chunkGenerated;
-        ChunkSet m_dirtyChunksHighPriority;
-        ChunkSet m_dirtyChunksLowPriority;
+        DirtyChunkSet m_dirtyChunks;
 
         int m_renderDistance{INITIAL_RENDER_DISTANCE};
         ChunkOffsetIt m_chunkOffsetIt{m_renderDistance};
