@@ -38,7 +38,6 @@ namespace Mc {
         std::vector<unsigned int> indices;
         ChunkPos pos;
         std::array<uint8_t, CHUNK_VOLUME> updatedLight{};
-        std::bitset<4> updatedLightChunks{};
     };
 
     struct ChunkData {
@@ -54,7 +53,6 @@ namespace Mc {
 
         std::array<Block::Type, CHUNK_VOLUME> blocks{};
         std::array<uint8_t, CHUNK_VOLUME> light{};
-
     };
 
     struct ChunkSnapshot {
@@ -71,8 +69,7 @@ namespace Mc {
     struct ChunkUpdateTask {
         ChunkPos pos;
         int distanceToPlayer;
-        std::bitset<4> trigeredChunk;
-        std::optional<BlockChange> placedBlock=std::nullopt;
+        std::optional<BlockChange> placedBlock = std::nullopt;
 
         bool operator<(const ChunkUpdateTask &other) const {
             return distanceToPlayer > other.distanceToPlayer;
@@ -86,11 +83,7 @@ namespace Mc {
         boost::unordered_flat_map<ChunkPos, HeapType::handle_type> m_lookup;
 
     public:
-        void Push(ChunkPos pos, int dist, std::optional<BlockChange> block) {
-            Push(pos,dist,0b0000,block);
-        }
-
-        void Push(ChunkPos pos, int dist, std::bitset<4> trigeredChunk = 0b1111,std::optional<BlockChange> block=std::nullopt) {
+        void Push(ChunkPos pos, int dist, std::optional<BlockChange> block = std::nullopt) {
             auto it = m_lookup.find(pos);
 
             if (it != m_lookup.end()) {
@@ -105,13 +98,11 @@ namespace Mc {
                     priorityChanged = true;
                 }
 
-                task.trigeredChunk |= trigeredChunk;
-
                 if (priorityChanged) {
                     m_queue.increase(handle);
                 }
             } else {
-                ChunkUpdateTask newTask{pos, dist, trigeredChunk,block};
+                ChunkUpdateTask newTask{pos, dist,  block};
 
                 auto handle = m_queue.push(newTask);
                 m_lookup.emplace(pos, handle);
@@ -119,7 +110,7 @@ namespace Mc {
         }
 
         ChunkUpdateTask Pop() {
-            if (m_queue.empty()) return {{0, 0}, 0, 0}; // Zwróć pusty/bezpieczny obiekt
+            if (m_queue.empty()) return {{0, 0}, 0,std::nullopt };
 
             ChunkUpdateTask task = m_queue.top();
             m_queue.pop();
@@ -141,6 +132,11 @@ namespace Mc {
         Block::Type GetBlockAt(glm::vec3 position) const;
 
         void SetBlockType(glm::vec3 position, Block::Type newType);
+
+
+        uint8_t GetLightAt(glm::vec3 position) const;
+
+        void SetLight(glm::vec3 position, uint8_t newType);
 
         void BreakBlock(const glm::vec3 &pos, float damaging_time);
 
@@ -167,8 +163,10 @@ namespace Mc {
 
         using ChunkMap = boost::unordered_flat_map<ChunkPos, std::shared_ptr<ChunkData> >;
         using ChunkSet = boost::unordered_flat_set<ChunkPos>;
+    public:
         ChunkMap m_chunkData;
         ChunkSet m_chunkGenerated;
+        ChunkSet m_dirtyChunks;
 
         UniquePriorityQueue m_updateQueue;
         std::atomic<int> m_activeThreadsCount{0};
