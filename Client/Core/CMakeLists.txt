@@ -3,15 +3,10 @@
 #
 
 set(SOURCES
-       ${CMAKE_SOURCE_DIR}/vendor/magic_enum.h
-       ${CMAKE_SOURCE_DIR}/vendor/stb/stb_image.h
-       ${CMAKE_SOURCE_DIR}/vendor/stb/stb_image.cpp
-       ${CMAKE_SOURCE_DIR}/vendor/stb/stb_truetype.h
-       ${CMAKE_SOURCE_DIR}/vendor/stb/stb_truetype.cpp
-       ${CMAKE_SOURCE_DIR}/vendor/raudio/raudio.h
-       ${CMAKE_SOURCE_DIR}/vendor/raudio/raudio.c
-       ${CMAKE_SOURCE_DIR}/vendor/SimplexNoise/SimplexNoise.cpp
-       ${CMAKE_SOURCE_DIR}/vendor/SimplexNoise/SimplexNoise.h
+        ${CMAKE_SOURCE_DIR}/vendor/stb/stb_image.h
+        ${CMAKE_SOURCE_DIR}/vendor/stb/stb_image.cpp
+        ${CMAKE_SOURCE_DIR}/vendor/stb/stb_truetype.h
+        ${CMAKE_SOURCE_DIR}/vendor/stb/stb_truetype.cpp
         Source/Core/Application.h
         Source/Core/Application.cpp
         Source/Core/Window.h
@@ -62,16 +57,14 @@ add_compile_definitions(
 target_link_libraries(Core PRIVATE Common)
 
 target_link_libraries(Core PUBLIC glfw)
-target_link_libraries(Core PUBLIC  glad)
+target_link_libraries(Core PUBLIC glad)
 target_link_libraries(Core PUBLIC glm)
 target_link_libraries(Core PUBLIC imgui)
 target_link_libraries(Core PUBLIC Boost::asio)
 target_link_libraries(Core PUBLIC Boost::heap)
 
 target_include_directories(Core PUBLIC "Source" "../../vendor")
-target_include_directories(Core PUBLIC "Source" "../../vendor/stb")
-target_include_directories(Core PUBLIC "Source" "../../vendor/raudio")
-target_include_directories(Core PUBLIC "Source" "../../vendor/SimplexNoise")
+target_include_directories(Core PRIVATE "${CMAKE_SOURCE_DIR}/vendor/stb")
 
 target_compile_definitions(Core PUBLIC
         $<$<BOOL:${ENABLE_IMGUI}>:ENABLE_IMGUI>

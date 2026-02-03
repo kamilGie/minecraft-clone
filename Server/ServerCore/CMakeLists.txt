@@ -9,7 +9,7 @@ set(SOURCES
 
 add_library(Server STATIC ${SOURCES})
 
-target_include_directories(Server PUBLIC "Include")
-target_include_directories(Server PRIVATE "Source")
+target_include_directories(Server PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/Include")
+target_include_directories(Server PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source")
 
 target_link_libraries(Server PRIVATE Common)

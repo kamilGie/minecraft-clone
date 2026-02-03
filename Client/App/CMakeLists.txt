@@ -3,6 +3,12 @@
 #
 
 set(SOURCES
+        ${CMAKE_SOURCE_DIR}/vendor/magic_enum.h
+        ${CMAKE_SOURCE_DIR}/vendor/raudio/raudio.h
+
+        ${CMAKE_SOURCE_DIR}/vendor/raudio/raudio.c
+        ${CMAKE_SOURCE_DIR}/vendor/SimplexNoise/SimplexNoise.cpp
+        ${CMAKE_SOURCE_DIR}/vendor/SimplexNoise/SimplexNoise.h
         Source/Main.cpp
         Source/HudLayer.cpp
         Source/HudLayer.h
@@ -35,14 +41,15 @@ add_executable(App)
 
 target_sources(App PRIVATE ${SOURCES})
 
-# Match VS filters to directory structure on disk
-source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}" FILES ${SOURCES})
-
 add_compile_definitions(GLFW_INCLUDE_NONE)
 
 target_link_libraries(App PRIVATE Core)
 target_link_libraries(App PRIVATE Common)
-target_link_libraries(App PRIVATE ServerCore)
+target_link_libraries(App PRIVATE Server)
+
+target_include_directories(App PRIVATE "../../vendor")
+target_include_directories(App PRIVATE "../../vendor/raudio")
+target_include_directories(App PRIVATE "../../vendor/SimplexNoise")
 
 target_include_directories(App PRIVATE Source)
 

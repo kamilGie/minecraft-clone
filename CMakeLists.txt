@@ -10,5 +10,5 @@ include_directories(${CMAKE_SOURCE_DIR}/vendor)
 include(Dependencies.cmake)
 
 add_subdirectory(Common)
+add_subdirectory(Server)
 add_subdirectory(Client)
-add_subdirectory(server)
