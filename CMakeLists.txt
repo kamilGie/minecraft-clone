@@ -1,19 +1,14 @@
 cmake_minimum_required(VERSION 3.10)
-
 project(Minecraft)
 
 set(CMAKE_CXX_STANDARD 23)
-
-if(MSVC)
-    add_compile_options($<$<COMPILE_LANGUAGE:CXX>:/Zc:preprocessor>)
-endif()
-
-# for vim
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
-# Dependencies
+include_directories(${CMAKE_SOURCE_DIR})
+include_directories(${CMAKE_SOURCE_DIR}/vendor)
 include(Dependencies.cmake)
 
-# Projects
-add_subdirectory(Core)
-add_subdirectory(App)
+add_subdirectory(Common)
+add_subdirectory(Client)
+add_subdirectory(server)

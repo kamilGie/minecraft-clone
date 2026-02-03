@@ -7,24 +7,12 @@
 
 #include "LogFormatters.h"
 
-#ifdef ENABLE_IMGUI
-#include "../ImGui/ImGuiConsole.h"
-#endif
-
-
 class Log {
 public:
     static void Init();
 
     static std::shared_ptr<spdlog::logger> &GetCoreLogger() { return s_CoreLogger; }
     static std::shared_ptr<spdlog::logger> &GetClientLogger() { return s_ClientLogger; }
-
-#ifdef ENABLE_IMGUI
-    static std::shared_ptr<ImGuiConsoleSink<std::mutex> > &GetImGuiSink() { return s_ImGuiSink; }
-
-private:
-    static std::shared_ptr<ImGuiConsoleSink<std::mutex> > s_ImGuiSink;
-#endif
 
 private:
     static std::shared_ptr<spdlog::logger> s_CoreLogger;

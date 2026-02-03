@@ -1,6 +1,7 @@
 #
 # Dependencies
 #
+
 include(FetchContent)
 
 # GLFW
@@ -74,6 +75,9 @@ if (NOT imgui_FOUND)
             ${IMGUI_SOURCE_DIR}/imgui_demo.cpp
             ${IMGUI_SOURCE_DIR}/backends/imgui_impl_glfw.cpp
             ${IMGUI_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp
+            Server/ServerCore/Source/GameServer.cpp
+            Server/ServerCore/Include/GameServer.h
+            Server/Main.cpp
     )
 
     target_include_directories(imgui PUBLIC

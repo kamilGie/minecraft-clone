@@ -8,7 +8,7 @@
 #include <algorithm>
 #define GLM_ENABLE_EXPERIMENTAL
 #include "SetChunkMesh.h"
-#include "Core/Log/Log.h"
+#include "Common/Log/Log.h"
 
 namespace {
     constexpr int CHUNK_AREA = Mc::CHUNK_WIDTH * Mc::CHUNK_WIDTH;
@@ -18,8 +18,6 @@ namespace {
     }
 
 
-    // LocalLightContext.h (lub wewnątrz World.cpp)
-
     struct LocalLightContext {
         Mc::ChunkData *chunks[9] = {nullptr}; // Grid 3x3: index = (dx+1) + (dz+1)*3
         int centerX, centerZ; // Współrzędne chunka centralnego
@@ -28,8 +26,6 @@ namespace {
             centerX = origin.x;
             centerZ = origin.z;
 
-            // Pobieramy wskaźniki RAZ.
-            // Zakres od -1 do +1 względem chunka startowego.
             int idx = 0;
             for (int dz = -1; dz <= 1; ++dz) {
                 for (int dx = -1; dx <= 1; ++dx) {
@@ -45,10 +41,7 @@ namespace {
             }
         }
 
-        // Ultra szybki dostęp bez mapy
         Mc::ChunkData *GetChunkFast(int globalX, int globalZ) {
-            // Szybka konwersja na koordynaty chunka (bit shift zamiast dzielenia)
-            // Zakładamy CHUNK_WIDTH = 16 (przesunięcie bitowe >> 4)
             int cx = globalX >> 4;
             int cz = globalZ >> 4;
 

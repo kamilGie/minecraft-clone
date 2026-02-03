@@ -1,6 +1,6 @@
 #include "TerrainGenerator.h"
 #include "World.h"
-#include "Core/Log/Log.h"
+#include "Common/Log/Log.h"
 
 void Mc::TerrainGenerator::FillChunk(ChunkData &data) const {
     // --- USTAWIENIA ---
@@ -194,7 +194,6 @@ void Mc::TerrainGenerator::FillChunk(ChunkData &data) const {
             }
         }
     }
-
 
     LOG_TRACE("filled chunk blocks for chunk ({0}, {1})", data.pos.x, data.pos.z);
 }

@@ -4,7 +4,7 @@
 #include "Core/Application.h"
 #include "World.h"
 #include "Physics/Physics.h"
-#include "Core/Log/Log.h"
+#include "Common/Log/Log.h"
 #include "Core/ImGui/ImGuiUtils.h"
 
 namespace Mc {
