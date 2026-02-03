@@ -2,7 +2,6 @@
 #include "World.h"
 #include "Utils/directionVector.h"
 #include "Utils/PositionTo.h"
-#include "Core/Utils/arrayGet.h"
 #include <glm/common.hpp>
 #include <boost/asio/post.hpp>
 #include <algorithm>

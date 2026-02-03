@@ -1,7 +1,7 @@
 #pragma once
 #include "spdlog/fmt/ostr.h"
 #include <glm/glm.hpp>
-#include "magic_enum.h"
+#include <magic_enum.h>
 
 template <typename T>
 struct fmt::formatter<T, std::enable_if_t<std::is_enum_v<T>, char>>

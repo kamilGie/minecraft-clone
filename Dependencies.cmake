@@ -62,7 +62,7 @@ if (NOT imgui_FOUND)
     FetchContent_Declare(
             imgui
             GIT_REPOSITORY https://github.com/ocornut/imgui
-            GIT_TAG docking  # <--- ZMIEŃ TO (było pewnie master lub v1.xx)
+            GIT_TAG docking
     )
     FetchContent_MakeAvailable(imgui)
     FetchContent_GetProperties(imgui SOURCE_DIR IMGUI_SOURCE_DIR)

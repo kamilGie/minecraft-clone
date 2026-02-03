@@ -2,7 +2,7 @@
 #include <vector>
 #include <memory>
 #include <algorithm>
-#include "Core/Layer.h"
+#include "Layer.h"
 
 namespace Core {
     class LayerStack {

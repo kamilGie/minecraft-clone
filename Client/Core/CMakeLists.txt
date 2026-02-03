@@ -3,10 +3,10 @@
 #
 
 set(SOURCES
-        ${CMAKE_SOURCE_DIR}/vendor/stb/stb_image.h
-        ${CMAKE_SOURCE_DIR}/vendor/stb/stb_image.cpp
-        ${CMAKE_SOURCE_DIR}/vendor/stb/stb_truetype.h
-        ${CMAKE_SOURCE_DIR}/vendor/stb/stb_truetype.cpp
+        ${VENDOR_DIR}/stb/stb_image.h
+        ${VENDOR_DIR}/stb/stb_image.cpp
+        ${VENDOR_DIR}/stb/stb_truetype.h
+        ${VENDOR_DIR}/stb/stb_truetype.cpp
         Source/Core/Application.h
         Source/Core/Application.cpp
         Source/Core/Window.h
@@ -26,7 +26,6 @@ set(SOURCES
         Source/Core/LayerStack.h
         Source/Core/ImGui/ImguiLayer.cpp
         Source/Core/ImGui/ImguiLayer.h
-        Source/Core/Utils/arrayGet.h
         Source/Core/Renderer/IndexBuffer.cpp
         Source/Core/Renderer/VertexBufferLayout.h
         Source/Core/Renderer/VertexBufferLayout.cpp
@@ -40,31 +39,21 @@ set(SOURCES
         Source/Core/ImGui/ImGuiConsole.h
         Source/Core/ImGui/ImGuiUtils.h
         Source/Core/Renderer/ChunkVertexArray.h
-        Source/Core/Utils/AsyncQueue.h
 )
 
 add_library(Core STATIC)
 
 target_sources(Core PRIVATE ${SOURCES})
 
-# Match VS filters to directory structure on disk
-source_group(TREE "${CMAKE_SOURCE_DIR}" FILES ${SOURCES})
-
-add_compile_definitions(
-        GLFW_INCLUDE_NONE
-)
+add_compile_definitions(GLFW_INCLUDE_NONE)
 
 target_link_libraries(Core PRIVATE Common)
-
 target_link_libraries(Core PUBLIC glfw)
 target_link_libraries(Core PUBLIC glad)
-target_link_libraries(Core PUBLIC glm)
 target_link_libraries(Core PUBLIC imgui)
-target_link_libraries(Core PUBLIC Boost::asio)
-target_link_libraries(Core PUBLIC Boost::heap)
 
-target_include_directories(Core PUBLIC "Source" "../../vendor")
-target_include_directories(Core PRIVATE "${CMAKE_SOURCE_DIR}/vendor/stb")
+target_include_directories(Core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/Source")
+target_include_directories(Core PRIVATE "${VENDOR_DIR}/stb")
 
 target_compile_definitions(Core PUBLIC
         $<$<BOOL:${ENABLE_IMGUI}>:ENABLE_IMGUI>
