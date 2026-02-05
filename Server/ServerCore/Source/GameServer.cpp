@@ -1,15 +1,37 @@
 #include "GameServer.h"
-
 #include "Common/Log/Log.h"
 
+namespace {
+    constexpr int TPS = 20;
+    constexpr std::chrono::duration<double> TimePerTick = std::chrono::duration<double>(1.0/TPS);
+}
+
 namespace Mc::Server {
-    GameServer::GameServer() {
+
+    GameServer::GameServer(std::unique_ptr<NetworkChannel> networkChannel):m_networkChannel(std::move(networkChannel)) {
         LOG_INFO("Server Init");
     }
 
-    void GameServer::start() {
+    void GameServer::Start() {
         LOG_INFO("Server started");
-        // while (true) {
-        // }
+        auto lastTime = std::chrono::steady_clock::now();
+
+        std::vector<Packet> packets;
+        bool running = true;
+        while (running) {
+            auto now = std::chrono::steady_clock::now();
+            std::chrono::duration<double> frameTime = now - lastTime;
+            lastTime = now;
+
+            m_networkChannel->ReceivePackets(packets);
+            for (auto & packet : packets) {
+                LOG_INFO("server: recived packet {}");
+            }
+
+            double timeLeft = TimePerTick.count() - frameTime.count();
+            if (timeLeft > 0.001) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(static_cast<int>(timeLeft)));
+            }
+        }
     }
 }

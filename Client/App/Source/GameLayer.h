@@ -2,16 +2,17 @@
 
 #include <thread>
 
+#include "GameServer.h"
 #include "Core/Layer.h"
 #include "Player.h"
 #include "ViewFrustum.h"
 #include "Core/Renderer/Shader.h"
 #include "Core/Renderer/Texture.h"
 #include "World.h"
+#include "Common/Network/NetworkChannel.h"
+#include "Common/Network/NetworkTypes.h"
 #include "Core/InputEvents.h"
 
-#include "Core/Renderer/IndexBuffer.h"
-#include "Core/Renderer/VertexArray.h"
 #include "Core/Renderer/Primitives/SelectionBoxMesh.h"
 #include "glm/vec3.hpp"
 
@@ -39,6 +40,14 @@ namespace Mc {
         bool OnMouseButtonPressedEvent(Core::MouseButtonPressedEvent &event);
 
         bool OnKeyPressedEvent(Core::KeyPressedEvent &event);
+
+
+        std::jthread m_serverThread;
+        AsyncQueue<Packet> m_toServerQueue;
+        AsyncQueue<Packet> m_toClientQueue;
+        std::unique_ptr<Server::GameServer> m_gameServer;
+        std::unique_ptr<LocalNetworkChannel> m_networkChannel;
+        std::vector<Packet> m_packets;
 
 
         void OnImGuiRender() override;

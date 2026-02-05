@@ -7,6 +7,8 @@ set(SOURCES
         Log/Log.h
         Log/LogFormatters.h
         Utils/AsyncQueue.h
+        Network/NetworkChannel.h
+        Network/NetworkTypes.h
 )
 
 add_library(Common STATIC)

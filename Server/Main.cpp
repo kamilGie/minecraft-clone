@@ -4,5 +4,5 @@
 int main() {
     Log::Init();
     Mc::Server::GameServer gameServer;
-    gameServer.start();
+    gameServer.Start();
 }

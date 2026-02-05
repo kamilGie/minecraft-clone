@@ -1,11 +1,15 @@
 #pragma once
+#include "Common/Network/NetworkChannel.h"
+#include "Common/Utils/AsyncQueue.h"
+#include "Common/Network/NetworkTypes.h"
 
 
 namespace Mc::Server {
     class GameServer {
     public:
-        GameServer();
+        explicit GameServer(std::unique_ptr<NetworkChannel> networkChannel);
 
-        void start();
+        std::unique_ptr<NetworkChannel> m_networkChannel;
+        void Start();
     };
 }

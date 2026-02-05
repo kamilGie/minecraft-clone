@@ -10,6 +10,8 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtx/vector_angle.hpp>
 
+#include "GameServer.h"
+#include "Common/Log/Log.h"
 #include "Core/Application.h"
 #include "Core/InputEvents.h"
 #include "Core/Renderer/ChunkVertexArray.h"
@@ -17,6 +19,14 @@
 namespace Mc {
     GameLayer::GameLayer() {
         InitAudioDevice();
+
+        m_networkChannel = std::make_unique<LocalNetworkChannel>(&m_toServerQueue,&m_toClientQueue);
+        auto serverChannel = std::make_unique<LocalNetworkChannel>(&m_toClientQueue,&m_toServerQueue);
+
+        m_gameServer = std::make_unique<Server::GameServer>(std::move(serverChannel));
+        m_serverThread = std::jthread([this] {
+            m_gameServer->Start();
+        } );
 
         shaderOutline.loadShaderProgramFromFile(SHADERS_PATH "outline.vert", SHADERS_PATH"outline.frag");
 
@@ -33,6 +43,11 @@ namespace Mc {
         if (m_windowActive) {
             m_player.Update(deltaTime, m_world);
         }
+        m_networkChannel->ReceivePackets(m_packets);
+        for (auto packet : m_packets) {
+            LOG_INFO("client: recived packet {}");
+        }
+
         m_world.Update(deltaTime,m_player.position());
     }
 
