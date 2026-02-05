@@ -8,8 +8,9 @@ namespace {
 
 namespace Mc::Server {
 
-    GameServer::GameServer(std::unique_ptr<NetworkChannel> networkChannel):m_networkChannel(std::move(networkChannel)) {
+    GameServer::GameServer(std::unique_ptr<GameServerSpecification> spec):m_spec(std::move(spec)) {
         LOG_INFO("Server Init");
+        m_networkChannel = m_spec->CreateServerChannel();
     }
 
     void GameServer::Start() {

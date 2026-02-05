@@ -20,10 +20,9 @@ namespace Mc {
     GameLayer::GameLayer() {
         InitAudioDevice();
 
-        m_networkChannel = std::make_unique<LocalNetworkChannel>(&m_toServerQueue,&m_toClientQueue);
-        auto serverChannel = std::make_unique<LocalNetworkChannel>(&m_toClientQueue,&m_toServerQueue);
-
-        m_gameServer = std::make_unique<Server::GameServer>(std::move(serverChannel));
+        auto serverSpec = std::make_unique<Server::GameServerSpecificationLocal>();
+        m_networkChannel = serverSpec->CreateClientChannel();
+        m_gameServer =  std::make_unique<Server::GameServer>(std::move(serverSpec));
         m_serverThread = std::jthread([this] {
             m_gameServer->Start();
         } );

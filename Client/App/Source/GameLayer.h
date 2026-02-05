@@ -43,11 +43,10 @@ namespace Mc {
 
 
         std::jthread m_serverThread;
-        AsyncQueue<Packet> m_toServerQueue;
-        AsyncQueue<Packet> m_toClientQueue;
         std::unique_ptr<Server::GameServer> m_gameServer;
-        std::unique_ptr<LocalNetworkChannel> m_networkChannel;
+
         std::vector<Packet> m_packets;
+        std::unique_ptr<NetworkChannel> m_networkChannel;
 
 
         void OnImGuiRender() override;
