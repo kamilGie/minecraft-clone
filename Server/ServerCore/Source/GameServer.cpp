@@ -8,7 +8,7 @@ namespace {
 
 namespace Mc::Server {
 
-    GameServer::GameServer(std::unique_ptr<GameServerSpecification> spec):m_spec(std::move(spec)) {
+    GameServer::GameServer(std::unique_ptr<GameServerSpecification> spec,std::stop_token st):m_spec(std::move(spec)),m_st(std::move(st)) {
         LOG_INFO("Server Init");
         m_networkChannel = m_spec->CreateServerChannel();
     }
@@ -17,21 +17,20 @@ namespace Mc::Server {
         LOG_INFO("Server started");
         auto lastTime = std::chrono::steady_clock::now();
 
-        std::vector<Packet> packets;
-        bool running = true;
-        while (running) {
+        std::vector<Network::Packet> packets;
+        while (!m_st.stop_requested()) {
             auto now = std::chrono::steady_clock::now();
             std::chrono::duration<double> frameTime = now - lastTime;
             lastTime = now;
 
             m_networkChannel->ReceivePackets(packets);
             for (auto & packet : packets) {
-                LOG_INFO("server: recived packet {}");
+                LOG_INFO("server: recived packet {}",std::get<Network::Player>(packet).position);
             }
 
             double timeLeft = TimePerTick.count() - frameTime.count();
             if (timeLeft > 0.001) {
-                std::this_thread::sleep_for(std::chrono::milliseconds(static_cast<int>(timeLeft)));
+                std::this_thread::sleep_for(std::chrono::milliseconds(static_cast<int>(timeLeft * 1000)));
             }
         }
     }

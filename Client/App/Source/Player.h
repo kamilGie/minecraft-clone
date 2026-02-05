@@ -2,6 +2,7 @@
 #include <array>
 #include "GameDefines.h"
 #include "World.h"
+#include "Common/Network/NetworkTypes.h"
 #include "glm/vec3.hpp"
 #include "Physics/Physics.h"
 

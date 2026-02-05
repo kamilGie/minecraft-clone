@@ -1,4 +1,13 @@
 #pragma once
 #include <variant>
 
-using Packet = std::variant<int>;
+#include "glm/vec3.hpp"
+
+namespace Mc::Network {
+    struct Player {
+        glm::vec3 position;
+    };
+
+    using Packet = std::variant<int,Player>;
+}
+

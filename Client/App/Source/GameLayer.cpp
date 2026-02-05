@@ -10,7 +10,8 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtx/vector_angle.hpp>
 
-#include "GameServer.h"
+#include "StartServer.h"
+#include "../../../Server/ServerCore/Source/GameServer.h"
 #include "Common/Log/Log.h"
 #include "Core/Application.h"
 #include "Core/InputEvents.h"
@@ -22,10 +23,9 @@ namespace Mc {
 
         auto serverSpec = std::make_unique<Server::GameServerSpecificationLocal>();
         m_networkChannel = serverSpec->CreateClientChannel();
-        m_gameServer =  std::make_unique<Server::GameServer>(std::move(serverSpec));
-        m_serverThread = std::jthread([this] {
-            m_gameServer->Start();
-        } );
+        m_serverThread = std::jthread([spec = std::move(serverSpec)](std::stop_token st) mutable {
+            StartServer(std::move(spec), st);
+        });
 
         shaderOutline.loadShaderProgramFromFile(SHADERS_PATH "outline.vert", SHADERS_PATH"outline.frag");
 
@@ -43,11 +43,12 @@ namespace Mc {
             m_player.Update(deltaTime, m_world);
         }
         m_networkChannel->ReceivePackets(m_packets);
-        for (auto packet : m_packets) {
+        for (auto packet: m_packets) {
             LOG_INFO("client: recived packet {}");
         }
+        m_networkChannel->SendPacket(Network::Player{m_player.position()});
 
-        m_world.Update(deltaTime,m_player.position());
+        m_world.Update(deltaTime, m_player.position());
     }
 
     bool GameLayer::OnMouseScrolledEvent(const Core::MouseScrolledEvent &e) {
@@ -120,14 +121,13 @@ namespace Mc {
         shader.Bind();
         texture.Bind();
         shader.SetUniformLocationMat4("u_MVP", mvp);
-        for (const auto& meshResult : m_world.SyncAndGetReadyMeshes())
-        {
+        for (const auto &meshResult: m_world.SyncAndGetReadyMeshes()) {
             auto [it, inserted] = m_chunksVao.try_emplace(meshResult->pos, nullptr);
             if (inserted) it->second = std::make_unique<ChunkVertexArray>();
             it->second->UpdateMesh(meshResult->vertices, meshResult->indices);
         }
 
-        for (const auto chunkPos : m_world.GetChunksToDraw()) {
+        for (const auto chunkPos: m_world.GetChunksToDraw()) {
             glm::vec3 minBound(chunkPos.x * CHUNK_WIDTH, 0, chunkPos.z * CHUNK_WIDTH);
             glm::vec3 maxBound(minBound.x + CHUNK_WIDTH, CHUNK_HEIGHT, minBound.z + CHUNK_WIDTH);
             if (!m_viewFrustum.IsBoxVisible(minBound, maxBound)) continue;

@@ -2,7 +2,6 @@
 
 #include <thread>
 
-#include "GameServer.h"
 #include "Core/Layer.h"
 #include "Player.h"
 #include "ViewFrustum.h"
@@ -43,10 +42,9 @@ namespace Mc {
 
 
         std::jthread m_serverThread;
-        std::unique_ptr<Server::GameServer> m_gameServer;
 
-        std::vector<Packet> m_packets;
-        std::unique_ptr<NetworkChannel> m_networkChannel;
+        std::vector<Network::Packet> m_packets;
+        std::unique_ptr<Network::NetworkChannel> m_networkChannel;
 
 
         void OnImGuiRender() override;

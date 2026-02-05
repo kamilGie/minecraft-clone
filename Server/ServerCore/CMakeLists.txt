@@ -3,11 +3,16 @@
 #
 
 set(SOURCES
-        Include/GameServer.h
+        Include/ServerSpecification.h
+        Include/StartServer.h
+
+        Source/GameServer.h
         Source/GameServer.cpp
+        Source/StartServer.cpp
 )
 
-add_library(Server STATIC ${SOURCES})
+add_library(Server STATIC ${SOURCES}
+)
 
 target_include_directories(Server PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/Include")
 target_include_directories(Server PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source")
