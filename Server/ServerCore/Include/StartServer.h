@@ -3,8 +3,8 @@
 #include <stop_token>
 
 namespace Mc::Server {
-    struct GameServerSpecification;
+    struct ServerSpecification;
 
-    void StartServer(std::unique_ptr<GameServerSpecification> spec,std::stop_token st);
+    void StartServer(std::unique_ptr<ServerSpecification> spec,std::stop_token st);
 
 }

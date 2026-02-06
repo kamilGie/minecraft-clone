@@ -21,7 +21,7 @@ namespace Mc {
     GameLayer::GameLayer() {
         InitAudioDevice();
 
-        auto serverSpec = std::make_unique<Server::GameServerSpecificationLocal>();
+        auto serverSpec = std::make_unique<Server::LocalServerSpecification>();
         m_networkChannel = serverSpec->CreateClientChannel();
         m_serverThread = std::jthread([spec = std::move(serverSpec)](std::stop_token st) mutable {
             StartServer(std::move(spec), st);
@@ -43,7 +43,7 @@ namespace Mc {
             m_player.Update(deltaTime, m_world);
         }
         m_networkChannel->ReceivePackets(m_packets);
-        for (auto packet: m_packets) {
+        for (const auto& packet: m_packets) {
             LOG_INFO("client: recived packet {}");
         }
         m_networkChannel->SendPacket(Network::Player{m_player.position()});

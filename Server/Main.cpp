@@ -7,7 +7,7 @@
 int main() {
     Log::Init();
     std::stop_source stopSource;
-    auto spec = std::make_unique<Mc::Server::GameServerSpecificationRemote>();
+    auto spec = std::make_unique<Mc::Server::RemoteSpecification>();
 
     std::jthread serverThread([&spec](std::stop_token st) { Mc::Server::StartServer(std::move(spec), st); });
 

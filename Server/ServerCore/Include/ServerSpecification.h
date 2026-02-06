@@ -4,15 +4,15 @@
 #include "Common/Network/NetworkChannel.h"
 
 namespace Mc::Server {
-    struct GameServerSpecification {
-        virtual ~GameServerSpecification()=default;
+    struct ServerSpecification {
+        virtual ~ServerSpecification()=default;
 
         virtual std::unique_ptr<Network::NetworkChannel> CreateServerChannel()=0;
 
         int seed{};
     };
 
-    struct GameServerSpecificationLocal : GameServerSpecification {
+    struct LocalServerSpecification : ServerSpecification {
 
         std::unique_ptr<Network::NetworkChannel> CreateServerChannel() override {
             return std::make_unique<Network::LocalNetworkChannel>(qToClient, qToServer);
@@ -28,7 +28,7 @@ namespace Mc::Server {
     };
 
 
-    struct GameServerSpecificationRemote : GameServerSpecification {
+    struct RemoteSpecification : ServerSpecification {
         std::unique_ptr<Network::NetworkChannel> CreateServerChannel() override {
             LOG_ERROR("remote not implemented yet");
             return std::make_unique<Network::RemoteNetworkChannel>();
