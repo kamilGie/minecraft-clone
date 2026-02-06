@@ -1,5 +1,5 @@
 #include <imgui.h>
-#include "World.h"
+#include "ClientWorld.h"
 #include "Utils/directionVector.h"
 #include "Utils/PositionTo.h"
 #include <glm/common.hpp>
@@ -7,6 +7,7 @@
 #include <algorithm>
 #define GLM_ENABLE_EXPERIMENTAL
 #include "SetChunkMesh.h"
+#include "SoundManager.h"
 #include "Common/Log/Log.h"
 
 namespace {
@@ -21,7 +22,7 @@ namespace {
         Mc::ChunkData *chunks[9] = {nullptr}; // Grid 3x3: index = (dx+1) + (dz+1)*3
         int centerX, centerZ; // Współrzędne chunka centralnego
 
-        LocalLightContext(Mc::World &world, Mc::ChunkPos origin) {
+        LocalLightContext(Mc::ClientWorld &world, Mc::ChunkPos origin) {
             centerX = origin.x;
             centerZ = origin.z;
 
@@ -111,7 +112,7 @@ namespace Mc {
         return light[x + z * CHUNK_WIDTH + y * CHUNK_AREA];
     }
 
-    Block::Type World::GetBlockAt(glm::vec3 position) const {
+    Block::Type ClientWorld::GetBlockAt(glm::vec3 position) const {
         ChunkPos chunkPos = PositionToChunkPos(position);
 
         int x = fast_mod(static_cast<int>(std::floor(position.x)));
@@ -124,7 +125,7 @@ namespace Mc {
         return Block::Type::AIR;
     }
 
-    void World::SetBlockType(const glm::vec3 position, const Block::Type newType) {
+    void ClientWorld::SetBlockType(const glm::vec3 position, const Block::Type newType) {
         ChunkPos chunkPos = PositionToChunkPos(position);
         {
             int x = fast_mod(static_cast<int>(std::floor(position.x)));
@@ -256,7 +257,7 @@ namespace Mc {
         LOG_TRACE("place block took {0} s", elapsed_seconds.count());
     }
 
-    uint8_t World::GetLightAt(glm::vec3 position) const {
+    uint8_t ClientWorld::GetLightAt(glm::vec3 position) const {
         ChunkPos chunkPos = PositionToChunkPos(position);
 
         int x = fast_mod(static_cast<int>(std::floor(position.x)));
@@ -270,7 +271,7 @@ namespace Mc {
         return 0;
     }
 
-    void World::SetLight(glm::vec3 position, uint8_t newLight) {
+    void ClientWorld::SetLight(glm::vec3 position, uint8_t newLight) {
         ChunkPos chunkPos = PositionToChunkPos(position);
         int x = fast_mod(static_cast<int>(std::floor(position.x)));
         int z = fast_mod(static_cast<int>(std::floor(position.z)));
@@ -285,23 +286,23 @@ namespace Mc {
     }
 
 
-    std::vector<std::unique_ptr<ChunkMeshResult> > World::SyncAndGetReadyMeshes() {
+    std::vector<std::unique_ptr<ChunkMeshResult> > ClientWorld::SyncAndGetReadyMeshes() {
         return m_meshResults.PopAll();;
     }
 
-    void World::BreakBlock(const glm::vec3 &pos, float m_damaging_time) {
+    void ClientWorld::BreakBlock(const glm::vec3 &pos, float m_damaging_time) {
         Block::Type blockType = GetBlockAt(pos);
         if (m_damaging_time < 0.1) {
             return;
         }
 
         SetBlockType(pos, Block::Type::AIR);
-        assert(Block::BlockBreakSound.contains(blockType));
-        SoundManager::Play(Block::BlockBreakSound.at(blockType));
+        assert(BlockBreakSound.contains(blockType));
+        SoundManager::Play(BlockBreakSound.at(blockType));
         LOG_TRACE("break {0} at {1}", blockType, pos);
     }
 
-    void World::PlaceBlock(const glm::vec3 &pos, Block::Type blockType) {
+    void ClientWorld::PlaceBlock(const glm::vec3 &pos, Block::Type blockType) {
         if (pos.y > CHUNK_HEIGHT - 1) {
             LOG_WARN("reach height limit");
             return;
@@ -314,17 +315,17 @@ namespace Mc {
             LOG_WARN("bad placing block math");
         }
         SetBlockType(pos, blockType);
-        SoundManager::Play(Block::BlockPlaceSound.at(blockType));
+        SoundManager::Play(BlockPlaceSound.at(blockType));
         LOG_TRACE("place {0} at {1}", blockType, pos);
     }
 
-    int World::distance(ChunkPos chunkPos) {
+    int ClientWorld::distance(ChunkPos chunkPos) {
         int dx = lastChunkPos.x - chunkPos.x;
         int dz = lastChunkPos.z - chunkPos.z;
         return dx * dx + dz * dz;
     }
 
-    void World::Update(float deltaTime, glm::vec3 position) {
+    void ClientWorld::Update(float deltaTime, glm::vec3 position) {
         for (auto &genChunk: m_generatedChunks.PopAll()) {
             const auto pos = genChunk->pos;
             m_updateQueue.Push({pos.x + 1, pos.z}, distance({pos.x + 1, pos.z}));
@@ -431,7 +432,7 @@ namespace Mc {
         }
     }
 
-    void World::OnImGuiRender() {
+    void ClientWorld::OnImGuiRender() {
         if (ImGui::SliderInt("render distance", &m_renderDistance, 1, 32)) {
             m_chunkOffsetIt.updateRenderDistance(m_renderDistance);
         }

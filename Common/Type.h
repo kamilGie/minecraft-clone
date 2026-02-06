@@ -1,10 +1,8 @@
 #pragma once
 #include <array>
-#include <bitset>
 #include <unordered_map>
 #include <unordered_set>
 
-#include "SoundManager.h"
 #include <utility>
 #include <glm/vec3.hpp>
 #include <glm/vec2.hpp>
@@ -51,52 +49,6 @@ namespace Mc::Block {
         {Type::BEDROCK, {{{0, 14}, {0, 14}, {0, 14}, {0, 14}, {0, 14}, {0, 14}}}},// to fix
         {Type::WATER, {{{13, 4}, {13, 4}, {13, 4}, {13, 4}, {13, 4}, {13, 4}}}},// to fix
 
-    };
-
-    inline const std::unordered_map<Type, SoundsEnum> BlockBreakSound = {
-        {Type::GRASS, SoundsEnum::DigGrass},
-        {Type::DIRT, SoundsEnum::DigGrass},
-        {Type::STONE, SoundsEnum::DigStone},
-        {Type::SAND, SoundsEnum::DigSand},
-        {Type::DIAMOND_ORE, SoundsEnum::DigStone},
-        {Type::OAK_LOG, SoundsEnum::DigWood},
-        {Type::OAK_LEAVES, SoundsEnum::DigGrass},
-        {Type::GLASS, SoundsEnum::RandomGlass},
-        {Type::PINK_WOOL, SoundsEnum::DigCloth},
-        {Type::SNOW, SoundsEnum::DigCloth},
-        {Type::BEDROCK, SoundsEnum::DigStone},
-        {Type::WATER, SoundsEnum::None},
-    };
-
-    inline const std::unordered_map<Type, SoundsEnum> BlockPlaceSound = {
-        {Type::GRASS, SoundsEnum::DigGrass},
-        {Type::DIRT, SoundsEnum::DigGrass},
-        {Type::STONE, SoundsEnum::DigStone},
-        {Type::SAND, SoundsEnum::DigSand},
-        {Type::DIAMOND_ORE, SoundsEnum::DigStone},
-        {Type::OAK_LOG, SoundsEnum::DigWood},
-        {Type::OAK_LEAVES, SoundsEnum::DigGrass}, // to fix
-        {Type::GLASS, SoundsEnum::DigStone},
-        {Type::PINK_WOOL, SoundsEnum::DigCloth},
-        {Type::SNOW, SoundsEnum::DigCloth}, // to fix
-        {Type::BEDROCK, SoundsEnum::DigStone},
-        {Type::WATER, SoundsEnum::None},
-    };
-
-
-    inline const std::unordered_map<Type, SoundsEnum> BlockStepSound = {
-        {Type::GRASS, SoundsEnum::StepGrass},
-        {Type::DIRT, SoundsEnum::StepGrass},
-        {Type::STONE, SoundsEnum::StepStone},
-        {Type::SAND, SoundsEnum::StepSand},
-        {Type::DIAMOND_ORE, SoundsEnum::StepStone},
-        {Type::OAK_LOG, SoundsEnum::StepGrass}, // to fix
-        {Type::OAK_LEAVES, SoundsEnum::StepGrass}, // to fix
-        {Type::GLASS, SoundsEnum::RandomGlass},
-        {Type::PINK_WOOL, SoundsEnum::StepGrass}, // to fix
-        {Type::SNOW, SoundsEnum::StepSand}, // to fix
-        {Type::BEDROCK, SoundsEnum::StepStone},
-        {Type::WATER, SoundsEnum::None},
     };
 
     inline const std::unordered_set TransparentBlocks = {

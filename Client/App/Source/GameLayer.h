@@ -7,7 +7,7 @@
 #include "ViewFrustum.h"
 #include "Core/Renderer/Shader.h"
 #include "Core/Renderer/Texture.h"
-#include "World.h"
+#include "ClientWorld.h"
 #include "Common/Network/NetworkChannel.h"
 #include "Common/Network/NetworkTypes.h"
 #include "Core/InputEvents.h"
@@ -58,7 +58,7 @@ namespace Mc {
 
         ViewFrustum m_viewFrustum;
         Core::SelectionBoxMesh m_selectionBox;
-        World m_world;
+        ClientWorld m_world;
         Shader shader;
         Shader shaderOutline;
         Player m_player;

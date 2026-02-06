@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <ranges>
 
-#include "World.h"
+#include "ClientWorld.h"
 
 namespace Mc {
     ChunkOffsetIt::ChunkOffsetIt(const int renderDistance) {

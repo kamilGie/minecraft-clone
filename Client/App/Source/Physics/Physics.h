@@ -3,7 +3,7 @@
 #include <optional>
 
 namespace Mc {
-    class World;
+    class ClientWorld;
 }
 
 namespace Mc::Physics {
@@ -18,5 +18,5 @@ namespace Mc::Physics {
         bool operator==(const RaycastHit &) const = default;
     };
 
-    std::optional<RaycastHit> Raycast(const glm::vec3 &start, const glm::vec3 &dir, World &world, float maxDist = 10);
+    std::optional<RaycastHit> Raycast(const glm::vec3 &start, const glm::vec3 &dir, ClientWorld &world, float maxDist = 10);
 }

@@ -9,6 +9,8 @@ set(SOURCES
         Utils/AsyncQueue.h
         Network/NetworkChannel.h
         Network/NetworkTypes.h
+        World.h
+        Type.h
 )
 
 add_library(Common STATIC)

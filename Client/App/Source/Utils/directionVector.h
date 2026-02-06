@@ -1,6 +1,6 @@
 #pragma once
 #include "glm/vec3.hpp"
-#include "Type.h"
+#include "../../../../Common/Type.h"
 
 namespace Mc {
     constexpr glm::ivec3 directionVector(const Block::FaceDirection dir) {

@@ -1,14 +1,14 @@
 #include "Physics.h"
 
-#include "Type.h"
-#include "World.h"
+#include "../../../../Common/Type.h"
+#include "ClientWorld.h"
 
 #define GLM_ENABLE_EXPERIMENTAL
 #include "glm/common.hpp"
 #include "glm/gtx/dual_quaternion.hpp"
 
 namespace Mc::Physics {
-    std::optional<RaycastHit> Physics::Raycast(const glm::vec3 &start, const glm::vec3 &dir,  World &world, float maxDist) {
+    std::optional<RaycastHit> Physics::Raycast(const glm::vec3 &start, const glm::vec3 &dir,  ClientWorld &world, float maxDist) {
         glm::ivec3 mapPos = glm::floor(start);
         glm::vec3 rayDir = glm::normalize(dir);
 

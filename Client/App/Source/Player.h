@@ -1,7 +1,7 @@
 #pragma once
 #include <array>
 #include "GameDefines.h"
-#include "World.h"
+#include "ClientWorld.h"
 #include "Common/Network/NetworkTypes.h"
 #include "glm/vec3.hpp"
 #include "Physics/Physics.h"
@@ -11,7 +11,7 @@ namespace Mc {
         enum class Type:uint8_t;
     }
 
-    class World;
+    class ClientWorld;
 
     enum class GameModes {
         survival,
@@ -23,7 +23,7 @@ namespace Mc {
     public:
         Player();
 
-        void Update(float deltatime, World &world);
+        void Update(float deltatime, ClientWorld &world);
 
         void scroll(double yOffset);
 

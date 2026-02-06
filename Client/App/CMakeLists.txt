@@ -13,9 +13,8 @@ set(SOURCES
         Source/HudLayer.cpp
         Source/HudLayer.h
         Source/GameDefines.h
-        Source/World.h
-        Source/World.cpp
-        Source/Type.h
+        Source/ClientWorld.h
+        Source/ClientWorld.cpp
         Source/SoundManager.cpp
         Source/SoundManager.h
         Source/Utils/directionVector.h

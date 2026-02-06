@@ -1,6 +1,6 @@
 #pragma once
 #include "glm/vec3.hpp"
-#include "World.h"
+#include "Common/World.h"
 
 namespace Mc {
     inline const ChunkPos PositionToChunkPos(glm::vec3 pos) {

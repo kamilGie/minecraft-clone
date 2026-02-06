@@ -1,4 +1,6 @@
 #include "GameServer.h"
+
+#include "Client/App/Source/Utils/PositionTo.h"
 #include "Common/Log/Log.h"
 
 namespace {
@@ -19,8 +21,14 @@ namespace Mc::Server {
         std::vector<Network::Packet> packets;
         while (!m_st.stop_requested()) {
             m_networkChannel->ReceivePackets(packets);
-            for (const auto& packet : packets) {
-                LOG_INFO("server: recived packet {}",std::get<Network::Player>(packet).position);
+            for (auto& packet : packets) {
+                if (std::get_if<Network::Player>(&packet)) {
+                    const auto newPos =   std::get<Network::Player>(packet).position;
+                    if (PositionToChunkPos(newPos) != PositionToChunkPos(m_remotePlayers.position)) {
+                        LOG_INFO("server: new chunk pos {}",std::get<Network::Player>(packet).position);
+                    }
+                    m_remotePlayers.position = newPos;
+                }
             }
 
             nextTickTime += std::chrono::duration_cast<std::chrono::steady_clock::duration>(TimePerTick);

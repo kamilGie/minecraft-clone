@@ -10,6 +10,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtx/vector_angle.hpp>
 
+#include "raudio.h"
 #include "StartServer.h"
 #include "../../../Server/ServerCore/Source/GameServer.h"
 #include "Common/Log/Log.h"

@@ -1,8 +1,9 @@
 #include "Player.h"
 #include "imgui.h"
-#include "Type.h"
+#include "../../../Common/Type.h"
 #include "Core/Application.h"
-#include "World.h"
+#include "ClientWorld.h"
+#include "SoundManager.h"
 #include "Physics/Physics.h"
 #include "Common/Log/Log.h"
 #include "Core/ImGui/ImGuiUtils.h"
@@ -21,7 +22,7 @@ namespace Mc {
                        }), m_gameMode(GameModes::creative) {
     }
 
-    void Player::Update(float deltaTime, World &world) {
+    void Player::Update(float deltaTime, ClientWorld &world) {
         auto window = Core::Application::Get().GetWindow()->GetHandle();
         auto aabbIntersectsBlock = [&](const glm::vec3 &pos, float halfWidth, float height) -> bool {
             float minXf = pos.x - halfWidth;
@@ -188,7 +189,7 @@ namespace Mc {
                 const auto block = world.GetBlockAt(m_position - glm::vec3{0, 0.1f, 0});
 
                 if (block != Block::Type::AIR) {
-                    SoundManager::Play(Block::BlockStepSound.at(block));
+                    SoundManager::Play(BlockStepSound.at(block));
                     m_stepDistanceCounter = 0.0f;
                 }
             }
