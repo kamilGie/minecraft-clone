@@ -2,7 +2,7 @@
 #include <array>
 #include <memory>
 
-#include "TerrainGenerator.h"
+#include "../../../Common/TerrainGenerator.h"
 #include "Common/Type.h"
 #include "glm/vec3.hpp"
 #include <boost/asio/thread_pool.hpp>
@@ -46,6 +46,7 @@ namespace Mc {
 
         std::vector<std::unique_ptr<ChunkMeshResult> > SyncAndGetReadyMeshes();
 
+        AsyncQueue<std::shared_ptr<ChunkData> > m_generatedChunks;
     private:
         TerrainGenerator m_terrainGenerator;
         ChunkPos lastChunkPos{-9999, -9999};
@@ -53,7 +54,6 @@ namespace Mc {
         boost::asio::thread_pool m_backgroundPool{1};
         boost::asio::thread_pool m_urgentPool{3};
         AsyncQueue<std::unique_ptr<ChunkMeshResult> > m_meshResults;
-        AsyncQueue<std::unique_ptr<ChunkData> > m_generatedChunks;
 
         using ChunkMap = boost::unordered_flat_map<ChunkPos, std::shared_ptr<ChunkData> >;
         using ChunkSet = boost::unordered_flat_set<ChunkPos>;

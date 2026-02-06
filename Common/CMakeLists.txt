@@ -3,6 +3,8 @@
 #
 
 set(SOURCES
+        ${VENDOR_DIR}/SimplexNoise/SimplexNoise.cpp
+        ${VENDOR_DIR}/SimplexNoise/SimplexNoise.h
         Log/Log.cpp
         Log/Log.h
         Log/LogFormatters.h
@@ -11,6 +13,8 @@ set(SOURCES
         Network/NetworkTypes.h
         World.h
         Type.h
+        TerrainGenerator.cpp
+        TerrainGenerator.h
 )
 
 add_library(Common STATIC)
@@ -22,6 +26,7 @@ target_link_libraries(Common PUBLIC spdlog::spdlog)
 target_link_libraries(Common PUBLIC Boost::asio)
 target_link_libraries(Common PUBLIC Boost::heap)
 target_include_directories(Common PUBLIC "${VENDOR_DIR}/magic_enum")
+target_include_directories(Common PUBLIC "${VENDOR_DIR}/SimplexNoise")
 
 if (MSVC)
     target_compile_options(Common PUBLIC $<$<COMPILE_LANGUAGE:CXX>:/Zc:preprocessor>)

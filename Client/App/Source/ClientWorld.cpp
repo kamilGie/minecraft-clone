@@ -332,6 +332,7 @@ namespace Mc {
             m_updateQueue.Push({pos.x - 1, pos.z}, distance({pos.x - 1, pos.z}));
             m_updateQueue.Push({pos.x, pos.z + 1}, distance({pos.x, pos.z + 1}));
             m_updateQueue.Push({pos.x, pos.z - 1}, distance({pos.x, pos.z - 1}));
+            m_updateQueue.Push({pos.x, pos.z}, distance({pos.x, pos.z}));
             m_chunkData[pos] = std::move(genChunk);
         }
 

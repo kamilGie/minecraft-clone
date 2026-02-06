@@ -1,5 +1,5 @@
 #include "TerrainGenerator.h"
-#include "ClientWorld.h"
+#include "World.h"
 #include "Common/Log/Log.h"
 
 void Mc::TerrainGenerator::FillChunk(ChunkData &data) const {

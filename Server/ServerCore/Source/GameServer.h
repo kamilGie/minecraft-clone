@@ -2,6 +2,7 @@
 #include "Common/Network/NetworkChannel.h"
 #include "Common/Utils/AsyncQueue.h"
 #include "../Include/ServerSpecification.h"
+#include "Common/TerrainGenerator.h"
 
 namespace Mc::Server {
     struct RemotePlayer {
@@ -19,5 +20,6 @@ namespace Mc::Server {
         std::unique_ptr<Network::NetworkChannel> m_networkChannel;
         std::unique_ptr<ServerSpecification> m_spec;
         std::stop_token m_st;
+        TerrainGenerator m_terrainGenerator;
     };
 }
