@@ -1,5 +1,7 @@
 #include "GameServer.h"
 
+#include <boost/asio/post.hpp>
+
 #include "Client/App/Source/Utils/PositionTo.h"
 #include "Common/TerrainGenerator.h"
 #include "Common/Log/Log.h"
@@ -17,11 +19,29 @@ namespace Mc::Server {
         m_networkChannel = m_spec->CreateServerChannel();
     }
 
+
+    int distanceFromOriginChunkPis(ChunkPos chunkPos , ChunkPos origin) {
+        int dx = origin.x - chunkPos.x;
+        int dz = origin.z - chunkPos.z;
+        return dx * dx + dz * dz;
+    }
+
     void GameServer::Start() {
+
         LOG_INFO("Server started");
         auto nextTickTime = std::chrono::steady_clock::now();
         std::vector<Network::Packet> packets;
         while (!m_st.stop_requested()) {
+
+
+            if (!m_generatedChunks.Empty()) {
+                auto chunks = m_generatedChunks.PopAll();
+                for (auto &chunk : chunks) {
+                    m_networkChannel->SendPacket(*chunk);
+                    m_chunkData[chunk->pos] =  std::move(chunk);
+                }
+            }
+
             m_networkChannel->ReceivePackets(packets);
             for (auto &packet: packets) {
                 if (std::get_if<Network::Player>(&packet)) {
@@ -38,19 +58,30 @@ namespace Mc::Server {
                                 }
                                 if (m_chunkData.contains(nChunkPos)) {
                                     chunk = m_chunkData.at(nChunkPos);
+                                    m_networkChannel->SendPacket(*chunk);
                                 } else {
-                                    chunk = std::make_shared<ChunkData>();
-                                    chunk->pos = nChunkPos;
-                                    m_terrainGenerator.FillChunk(*chunk);
-                                    m_chunkData[nChunkPos] = chunk;
+                                    m_updateQueue.Push(nChunkPos,distanceFromOriginChunkPis(nChunkPos,chunkPos));
                                 }
-                                m_remotePlayers.m_chunkGenerated.insert(nChunkPos);
-                                m_networkChannel->SendPacket(*chunk);
                             }
                         }
                     }
                     m_remotePlayers.position = newPos;
                 }
+            }
+
+
+
+            if (!m_updateQueue.Empty() && m_activeThreadsCount < MAX_WORKER_THREADS) {
+                auto chunkPos = m_updateQueue.Pop().pos;
+                ++m_activeThreadsCount;
+                m_remotePlayers.m_chunkGenerated.insert(chunkPos);
+                boost::asio::post(m_backgroundPool, [&,chunkPos]() {
+                    auto chunk = std::make_shared<ChunkData>();
+                    chunk->pos = chunkPos;
+                    m_terrainGenerator.FillChunk(*chunk);
+                    m_generatedChunks.Push(std::move(chunk));
+                    --m_activeThreadsCount;
+                    });
             }
 
             nextTickTime += std::chrono::duration_cast<std::chrono::steady_clock::duration>(TimePerTick);

@@ -51,8 +51,6 @@ namespace Mc {
         TerrainGenerator m_terrainGenerator;
         ChunkPos lastChunkPos{-9999, -9999};
 
-        boost::asio::thread_pool m_backgroundPool{1};
-        boost::asio::thread_pool m_urgentPool{3};
         AsyncQueue<std::unique_ptr<ChunkMeshResult> > m_meshResults;
 
         using ChunkMap = boost::unordered_flat_map<ChunkPos, std::shared_ptr<ChunkData> >;
@@ -63,8 +61,9 @@ namespace Mc {
         ChunkSet m_dirtyChunks;
 
         UniquePriorityQueue m_updateQueue;
+        boost::asio::thread_pool m_backgroundPool{2};
         std::atomic<int> m_activeThreadsCount{0};
-        const int MAX_WORKER_THREADS = 3;
+        const int MAX_WORKER_THREADS = 2;
 
         int m_renderDistance{INITIAL_RENDER_DISTANCE};
         ChunkOffsetIt m_chunkOffsetIt{m_renderDistance};

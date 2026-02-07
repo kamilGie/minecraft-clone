@@ -326,11 +326,6 @@ namespace Mc {
     }
 
     void ClientWorld::Update(float deltaTime, glm::vec3 position) {
-        for (auto &genChunk: m_generatedChunks.PopAll()) {
-            const auto pos = genChunk->pos;
-            m_chunkData[pos] = std::move(genChunk);
-        }
-
         if (!m_dirtyChunks.empty() && m_activeThreadsCount < MAX_WORKER_THREADS) {
             auto start = std::chrono::high_resolution_clock::now();
             std::vector<std::shared_ptr<ChunkSnapshot> > snapshots;
@@ -340,11 +335,10 @@ namespace Mc {
                 ChunkPos rPos = {pos.x + 1, pos.z};
                 ChunkPos fPos = {pos.x, pos.z - 1};
                 ChunkPos bPos = {pos.x, pos.z + 1};
+                if (!(m_chunkData.contains(cPos) && m_chunkData.contains(lPos) && m_chunkData.contains(rPos) &&
+                      m_chunkData.contains(fPos) && m_chunkData.contains(bPos))) { continue; };
                 m_chunkGenerated.emplace(cPos);
 
-                assert(
-                    m_chunkData.contains(cPos) && m_chunkData.contains(lPos) && m_chunkData.contains(rPos) &&
-                    m_chunkData.contains(fPos) && m_chunkData.contains(bPos));
                 auto snapshot = std::make_shared<ChunkSnapshot>();
                 snapshot->center = *m_chunkData.at(cPos);
                 snapshot->left = *m_chunkData.at(lPos);
@@ -370,62 +364,15 @@ namespace Mc {
         }
         m_dirtyChunks.clear();
 
-        while (!m_updateQueue.Empty() && m_activeThreadsCount < MAX_WORKER_THREADS) {
-            ChunkUpdateTask task = m_updateQueue.Pop();
-
-            ChunkPos cPos = {task.pos.x, task.pos.z};
-            ChunkPos lPos = {task.pos.x - 1, task.pos.z};
-            ChunkPos rPos = {task.pos.x + 1, task.pos.z};
-            ChunkPos fPos = {task.pos.x, task.pos.z - 1};
-            ChunkPos bPos = {task.pos.x, task.pos.z + 1};
-            if (
-                m_chunkData.contains(cPos) &&
-                m_chunkData.contains(lPos) &&
-                m_chunkData.contains(rPos) &&
-                m_chunkData.contains(fPos) &&
-                m_chunkData.contains(bPos)
-            ) {
-                auto snapshot = std::make_shared<ChunkSnapshot>();
-
-                snapshot->center = *m_chunkData.at(cPos);
-                snapshot->left = *m_chunkData.at(lPos);
-                snapshot->right = *m_chunkData.at(rPos);
-                snapshot->front = *m_chunkData.at(fPos);
-                snapshot->back = *m_chunkData.at(bPos);
-
-                ++m_activeThreadsCount;
-                boost::asio::post(m_backgroundPool, [this, snapshot,task] {
-                    auto start = std::chrono::high_resolution_clock::now();
-                    // if (!task.placedBlock) {
-                    //     ComputeLight(snapshot, task);
-                    // }
-                    auto end = std::chrono::high_resolution_clock::now();
-                    std::chrono::duration<double> elapsed_seconds = end - start;
-                    LOG_TRACE("Compute Light took: {0} ms", elapsed_seconds.count());
-                    auto res = std::make_unique<ChunkMeshResult>(SetChunkMesh(*snapshot));
-                    m_meshResults.Push(std::move(res));
-                    --m_activeThreadsCount;
-                });
-            }
-        }
-
         auto centerChunkPos = PositionToChunkPos(position);
-        if (centerChunkPos == lastChunkPos) return;
+        // if (centerChunkPos == lastChunkPos) return;
         lastChunkPos = centerChunkPos;
 
         m_chunksToDraw.clear();
         for (const auto &[x, z]: m_chunkOffsetIt) {
             const ChunkPos chunkPos{x + centerChunkPos.x, z + centerChunkPos.z};
-            if (m_chunkData.contains(chunkPos) &&  !m_chunkGenerated.contains(chunkPos)) {
+            if (m_chunkData.contains(chunkPos) && !m_chunkGenerated.contains(chunkPos)) {
                 m_dirtyChunks.insert(chunkPos);
-
-                // m_chunkGenerated.emplace(chunkPos);
-                // boost::asio::post(m_backgroundPool, [this , chunkPos] {
-                //     auto chunkData = std::make_unique<ChunkData>();
-                //     chunkData->pos = chunkPos;
-                //     m_terrainGenerator.FillChunk(*chunkData);
-                //     m_generatedChunks.Push(std::move(chunkData));
-                // });
             }
             m_chunksToDraw.push_back(chunkPos);
         }
