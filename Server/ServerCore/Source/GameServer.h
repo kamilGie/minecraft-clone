@@ -9,7 +9,7 @@
 
 namespace Mc::Server {
     struct RemotePlayer {
-        glm::vec3 position{-9999};
+        glm::vec3 position{-0};
         using ChunkSet = boost::unordered_flat_set<ChunkPos>;
         ChunkSet m_chunkGenerated;
     };
@@ -27,11 +27,14 @@ namespace Mc::Server {
         std::stop_token m_st;
         TerrainGenerator m_terrainGenerator;
         UniquePriorityQueue m_updateQueue;
+        ChunkSet m_dirtyChunks;
+
+        void propagadeLight(ChunkPos chunkPos);
 
         boost::asio::thread_pool m_backgroundPool{4};
         std::atomic<int> m_activeThreadsCount{0};
         const int MAX_WORKER_THREADS = 4;
-        AsyncQueue<std::shared_ptr<ChunkData> > m_generatedChunks;
+        AsyncQueue<std::shared_ptr<ChunkData> > m_generatedChunks{};
 
         using ChunkMap = boost::unordered_flat_map<ChunkPos, std::shared_ptr<ChunkData> >;
         ChunkMap m_chunkData;

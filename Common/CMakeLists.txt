@@ -17,7 +17,9 @@ set(SOURCES
         TerrainGenerator.h
 )
 
-add_library(Common STATIC)
+add_library(Common STATIC
+        Ligth.h
+        Utils/ChunkNeighbours.h)
 
 target_sources(Common PRIVATE ${SOURCES})
 

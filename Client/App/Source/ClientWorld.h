@@ -49,16 +49,14 @@ namespace Mc {
         AsyncQueue<std::shared_ptr<ChunkData> > m_generatedChunks;
     private:
         TerrainGenerator m_terrainGenerator;
-        ChunkPos lastChunkPos{-9999, -9999};
+        ChunkPos lastChunkPos{0, 0};
 
         AsyncQueue<std::unique_ptr<ChunkMeshResult> > m_meshResults;
 
-        using ChunkMap = boost::unordered_flat_map<ChunkPos, std::shared_ptr<ChunkData> >;
-        using ChunkSet = boost::unordered_flat_set<ChunkPos>;
     public:
         ChunkMap m_chunkData;
-        ChunkSet m_chunkGenerated;
         ChunkSet m_dirtyChunks;
+        ChunkSet m_chunkGenerated;
 
         UniquePriorityQueue m_updateQueue;
         boost::asio::thread_pool m_backgroundPool{2};

@@ -1,6 +1,7 @@
 #pragma once
 #include <boost/heap/pairing_heap.hpp>
 #include <boost/unordered/unordered_flat_map.hpp>
+#include <boost/unordered/unordered_flat_set.hpp>
 #include "Common/Type.h"
 
 namespace Mc {
@@ -107,4 +108,6 @@ namespace Mc {
         // Opcjonalnie: sprawdzenie czy chunk już czeka
         bool Contains(ChunkPos pos) const { return m_lookup.contains(pos); }
     };
+    using ChunkMap = boost::unordered_flat_map<ChunkPos, std::shared_ptr<ChunkData> >;
+    using ChunkSet = boost::unordered_flat_set<ChunkPos>;
 }

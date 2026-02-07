@@ -8,6 +8,7 @@
 #define GLM_ENABLE_EXPERIMENTAL
 #include "SetChunkMesh.h"
 #include "SoundManager.h"
+#include "Common/Ligth.h"
 #include "Common/Log/Log.h"
 
 namespace {
@@ -16,71 +17,6 @@ namespace {
     int fast_mod(const int x) {
         return x & (Mc::CHUNK_WIDTH - 1);
     }
-
-
-    struct LocalLightContext {
-        Mc::ChunkData *chunks[9] = {nullptr}; // Grid 3x3: index = (dx+1) + (dz+1)*3
-        int centerX, centerZ; // Współrzędne chunka centralnego
-
-        LocalLightContext(Mc::ClientWorld &world, Mc::ChunkPos origin) {
-            centerX = origin.x;
-            centerZ = origin.z;
-
-            int idx = 0;
-            for (int dz = -1; dz <= 1; ++dz) {
-                for (int dx = -1; dx <= 1; ++dx) {
-                    Mc::ChunkPos p = {centerX + dx, centerZ + dz};
-                    auto it = world.m_chunkData.find(p);
-                    if (it != world.m_chunkData.end()) {
-                        chunks[idx] = it->second.get();
-                    } else {
-                        chunks[idx] = nullptr; // Chunka nie ma
-                    }
-                    idx++;
-                }
-            }
-        }
-
-        Mc::ChunkData *GetChunkFast(int globalX, int globalZ) {
-            int cx = globalX >> 4;
-            int cz = globalZ >> 4;
-
-            // Obliczamy offset względem środka gridu (-1, 0, lub 1)
-            int dx = cx - centerX;
-            int dz = cz - centerZ;
-
-            // Sprawdzamy czy mieści się w naszym cache 3x3
-            // (używamy bitowego unsigned cast tricku do sprawdzenia zakresu jedną instrukcją)
-            if (static_cast<unsigned>(dx + 1) > 2 || static_cast<unsigned>(dz + 1) > 2) {
-                return nullptr; // Wyszliśmy poza zakres cache'u (rzadkie przy świetle 15)
-            }
-
-            // Mapujemy 2D (-1..1, -1..1) na 1D (0..8)
-            // Wzór: (dx + 1) + (dz + 1) * 3
-            return chunks[(dx + 1) + (dz + 1) * 3];
-        }
-
-        // Bezpośredni dostęp do światła
-        uint8_t GetLight(int gx, int gy, int gz) {
-            if (gy < 0 || gy >= 256) return 15; // Niebo lub void
-
-            Mc::ChunkData *c = GetChunkFast(gx, gz);
-            if (!c) return 0; // Chunk niezaładowany traktujemy jak ciemność
-
-            // local coords: x & 15
-            return c->GetLight(gx & 15, gy, gz & 15);
-        }
-
-        void SetLight(int gx, int gy, int gz, uint8_t val) {
-            if (gy < 0 || gy >= 256) return;
-
-            Mc::ChunkData *c = GetChunkFast(gx, gz);
-            if (c) {
-                c->SetLight(gx & 15, gy, gz & 15, val);
-                // Tu można opcjonalnie dodać chunk do dirty set
-            }
-        }
-    };
 }
 
 namespace Mc {
@@ -178,7 +114,7 @@ namespace Mc {
             ChunkPos originChunkPos = {startX >> 4, startZ >> 4};
 
             // To pobiera 9 pointerów. Kosztowne? Nie, to tylko 9 lookupów na CAŁY proces gaszenia światła.
-            LocalLightContext ctx(*this, originChunkPos);
+            LocalLightContext ctx(m_chunkData, originChunkPos);
 
             while (!blackQueue.empty()) {
                 auto [bx, by, bz, currentVal] = blackQueue.front();
@@ -365,7 +301,7 @@ namespace Mc {
         m_dirtyChunks.clear();
 
         auto centerChunkPos = PositionToChunkPos(position);
-        // if (centerChunkPos == lastChunkPos) return;
+        if (centerChunkPos == lastChunkPos) return;
         lastChunkPos = centerChunkPos;
 
         m_chunksToDraw.clear();
