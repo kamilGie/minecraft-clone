@@ -26,12 +26,28 @@ namespace Mc::Server {
             for (auto &packet: packets) {
                 if (std::get_if<Network::Player>(&packet)) {
                     const auto newPos = std::get<Network::Player>(packet).position;
-                    if (PositionToChunkPos(newPos) != PositionToChunkPos(m_remotePlayers.position)) {
+                    if (auto chunkPos = PositionToChunkPos(newPos); chunkPos != PositionToChunkPos(
+                                                                        m_remotePlayers.position)) {
                         LOG_INFO("server: new chunk pos {}", std::get<Network::Player>(packet).position);
-                        auto chunk = std::make_shared<ChunkData>();
-                        chunk->pos = PositionToChunkPos(newPos);
-                        m_terrainGenerator.FillChunk(*chunk);
-                        m_networkChannel->SendPacket(std::move(chunk));
+                        for (int i = -16; i < 16; i++) {
+                            for (int j = -16; j < 16; j++) {
+                                std::shared_ptr<ChunkData> chunk;
+                                auto nChunkPos = ChunkPos{chunkPos.x + i, chunkPos.z + j};
+                                if (m_remotePlayers.m_chunkGenerated.contains(nChunkPos)) {
+                                    continue;
+                                }
+                                if (m_chunkData.contains(nChunkPos)) {
+                                    chunk = m_chunkData.at(nChunkPos);
+                                } else {
+                                    chunk = std::make_shared<ChunkData>();
+                                    chunk->pos = nChunkPos;
+                                    m_terrainGenerator.FillChunk(*chunk);
+                                    m_chunkData[nChunkPos] = chunk;
+                                }
+                                m_remotePlayers.m_chunkGenerated.insert(nChunkPos);
+                                m_networkChannel->SendPacket(*chunk);
+                            }
+                        }
                     }
                     m_remotePlayers.position = newPos;
                 }

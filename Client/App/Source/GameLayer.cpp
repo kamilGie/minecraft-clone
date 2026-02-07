@@ -46,8 +46,8 @@ namespace Mc {
         m_networkChannel->ReceivePackets(m_packets);
         for (auto& packet: m_packets) {
             LOG_INFO("client: recived packet ");
-            if (auto chunkData= std::get_if<std::shared_ptr<ChunkData>>(&packet) ) {
-                m_world.m_generatedChunks.Push(*chunkData);
+            if (auto chunkData= std::get_if<ChunkData>(&packet) ) {
+                m_world.m_generatedChunks.Push(std::make_shared<ChunkData>(*chunkData));
             }
         }
         m_networkChannel->SendPacket(Network::Player{m_player.position()});

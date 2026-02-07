@@ -328,11 +328,6 @@ namespace Mc {
     void ClientWorld::Update(float deltaTime, glm::vec3 position) {
         for (auto &genChunk: m_generatedChunks.PopAll()) {
             const auto pos = genChunk->pos;
-            m_updateQueue.Push({pos.x + 1, pos.z}, distance({pos.x + 1, pos.z}));
-            m_updateQueue.Push({pos.x - 1, pos.z}, distance({pos.x - 1, pos.z}));
-            m_updateQueue.Push({pos.x, pos.z + 1}, distance({pos.x, pos.z + 1}));
-            m_updateQueue.Push({pos.x, pos.z - 1}, distance({pos.x, pos.z - 1}));
-            m_updateQueue.Push({pos.x, pos.z}, distance({pos.x, pos.z}));
             m_chunkData[pos] = std::move(genChunk);
         }
 
@@ -345,6 +340,7 @@ namespace Mc {
                 ChunkPos rPos = {pos.x + 1, pos.z};
                 ChunkPos fPos = {pos.x, pos.z - 1};
                 ChunkPos bPos = {pos.x, pos.z + 1};
+                m_chunkGenerated.emplace(cPos);
 
                 assert(
                     m_chunkData.contains(cPos) && m_chunkData.contains(lPos) && m_chunkData.contains(rPos) &&
@@ -400,9 +396,9 @@ namespace Mc {
                 ++m_activeThreadsCount;
                 boost::asio::post(m_backgroundPool, [this, snapshot,task] {
                     auto start = std::chrono::high_resolution_clock::now();
-                    if (!task.placedBlock) {
-                        ComputeLight(snapshot, task);
-                    }
+                    // if (!task.placedBlock) {
+                    //     ComputeLight(snapshot, task);
+                    // }
                     auto end = std::chrono::high_resolution_clock::now();
                     std::chrono::duration<double> elapsed_seconds = end - start;
                     LOG_TRACE("Compute Light took: {0} ms", elapsed_seconds.count());
@@ -420,14 +416,16 @@ namespace Mc {
         m_chunksToDraw.clear();
         for (const auto &[x, z]: m_chunkOffsetIt) {
             const ChunkPos chunkPos{x + centerChunkPos.x, z + centerChunkPos.z};
-            if (!m_chunkGenerated.contains(chunkPos)) {
-                m_chunkGenerated.emplace(chunkPos);
-                boost::asio::post(m_backgroundPool, [this , chunkPos] {
-                    auto chunkData = std::make_unique<ChunkData>();
-                    chunkData->pos = chunkPos;
-                    m_terrainGenerator.FillChunk(*chunkData);
-                    m_generatedChunks.Push(std::move(chunkData));
-                });
+            if (m_chunkData.contains(chunkPos) &&  !m_chunkGenerated.contains(chunkPos)) {
+                m_dirtyChunks.insert(chunkPos);
+
+                // m_chunkGenerated.emplace(chunkPos);
+                // boost::asio::post(m_backgroundPool, [this , chunkPos] {
+                //     auto chunkData = std::make_unique<ChunkData>();
+                //     chunkData->pos = chunkPos;
+                //     m_terrainGenerator.FillChunk(*chunkData);
+                //     m_generatedChunks.Push(std::move(chunkData));
+                // });
             }
             m_chunksToDraw.push_back(chunkPos);
         }

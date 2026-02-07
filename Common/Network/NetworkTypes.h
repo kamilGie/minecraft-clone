@@ -9,6 +9,6 @@ namespace Mc::Network {
         glm::vec3 position;
     };
 
-    using Packet = std::variant<int,Player,std::shared_ptr<ChunkData>>;
+    using Packet = std::variant<int,Player,ChunkData>;
 }
 
