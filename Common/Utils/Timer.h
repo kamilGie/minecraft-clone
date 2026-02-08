@@ -26,7 +26,7 @@ namespace Mc::Utils {
         }
 
     private:
-        std::string_view m_name;
+        std::string m_name;
         std::chrono::time_point<std::chrono::high_resolution_clock> m_startTime;
         bool m_stopped = false;
     };

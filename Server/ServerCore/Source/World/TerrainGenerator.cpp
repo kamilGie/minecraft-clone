@@ -4,7 +4,8 @@
 #include "Common/Utils/Timer.h"
 
 void Mc::TerrainGenerator::FillChunk(ChunkData &data) const {
-    Utils::Timer timer{"Generate chunk"};
+    Utils::Timer timer{std::format("Generate chunk ({}, {})",data.pos.x, data.pos.z) };
+
     const int WATER_LEVEL = 62;
     const float BASE_HEIGHT = 68.0f;
 
@@ -185,6 +186,4 @@ void Mc::TerrainGenerator::FillChunk(ChunkData &data) const {
         CheckNeighbor(x, y, z + 1);
         CheckNeighbor(x, y, z - 1);
     }
-
-    LOG_TRACE("filled chunk blocks for chunk ({0}, {1})", data.pos.x, data.pos.z);
 }
