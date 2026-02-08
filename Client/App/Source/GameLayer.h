@@ -51,7 +51,6 @@ namespace Mc {
 
         bool m_windowActive{false};
 
-        float spaceReleased = 0.0f;
         float m_LastSpaceTime = 0.0f;
 
         boost::unordered_flat_map<ChunkPos, std::unique_ptr<ChunkVertexArray> > m_chunksVao;

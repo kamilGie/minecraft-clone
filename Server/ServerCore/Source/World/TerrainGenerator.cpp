@@ -1,11 +1,12 @@
 #include "TerrainGenerator.h"
-#include "../../../../Common/World/World.h"
+#include "Common/World/World.h"
 #include "Common/Log/Log.h"
+#include "Common/Utils/Timer.h"
 
 void Mc::TerrainGenerator::FillChunk(ChunkData &data) const {
-    // --- USTAWIENIA ---
+    Utils::Timer timer{"Generate chunk"};
     const int WATER_LEVEL = 62;
-    const float BASE_HEIGHT = 68.0f; // Trochę wyżej, żeby było więcej lądu
+    const float BASE_HEIGHT = 68.0f;
 
     // Skale szumu
     const float scaleBase = 0.005f;
@@ -84,12 +85,8 @@ void Mc::TerrainGenerator::FillChunk(ChunkData &data) const {
                     glm::vec3 cavePos = glm::vec3(globalX, float(y) * 1.5f, globalZ) * scaleCave;
                     float caveNoise = std::abs(noiseCave.noise(cavePos.x, cavePos.y, cavePos.z));
 
-                    // Próg jaskiń (Im mniejszy, tym węższe i rzadsze)
                     float threshold = 0.035f; // ZMNIEJSZONE z 0.06 (mniej jaskiń)
 
-                    // Zabezpieczenie powierzchni:
-                    // Normalnie zatykamy jaskinie blisko powierzchni (y > surfaceY - 8),
-                    // ALE jeśli jest 'hasSurfaceCrack' (szczelina), to pozwalamy na dziurę.
                     if (!hasSurfaceCrack && y > surfaceY - 8) {
                         threshold = 0.0f; // Brak jaskini tuż pod trawą
                     }
@@ -99,25 +96,20 @@ void Mc::TerrainGenerator::FillChunk(ChunkData &data) const {
                     }
                 }
 
-                // Jeśli to jaskinia -> zostawiamy AIR (ewentualnie lawa na dnie)
                 if (isCave) {
                     if (y < 8) data.SetBlockType(x, y, z, Block::Type::STONE);
                     continue;
                 }
 
-                // --- 6. RYSOWANIE TERENU (Jeśli nie jaskinia) ---
                 if (y <= surfaceY) {
                     if (y == surfaceY) {
                         data.SetBlockType(x, y, z, topBlock);
                     } else if (y > surfaceY - 4) {
                         data.SetBlockType(x, y, z, fillBlock);
                     } else {
-                        // --- KAMIENIE I RUDY ---
                         data.SetBlockType(x, y, z, Block::Type::STONE);
 
-                        // Diamenty (tylko głęboko w kamieniu)
                         if (y < 16) {
-                            // Używamy szumu o wysokiej częstotliwości (scaleOre) do losowania
                             float oreVal = noiseOre.noise(globalX * scaleOre, float(y) * scaleOre,
                                                           globalZ * scaleOre);
 
@@ -128,13 +120,10 @@ void Mc::TerrainGenerator::FillChunk(ChunkData &data) const {
                         }
                     }
                 }
-                // --- WODA (Jeśli dziura w terenie jest poniżej poziomu morza) ---
                 else if (y <= WATER_LEVEL) {
                     data.SetBlockType(x, y, z, Block::Type::WATER);
                 }
             }
-
-            // Opcjonalnie: podmiana trawy pod wodą na ziemię
             if (surfaceY < WATER_LEVEL && data.GetBlockType(x, surfaceY, z) == Block::Type::GRASS) {
                 data.SetBlockType(x, surfaceY, z, Block::Type::DIRT);
             }
@@ -142,11 +131,11 @@ void Mc::TerrainGenerator::FillChunk(ChunkData &data) const {
     }
 
 
+    timer.Stop();
     struct LightNode {
         int x, y, z;
     };
     std::queue<LightNode> lightQueue;
-    assert(std::ranges::all_of(data.light,[](auto light){return light==0;}));
     for (int x = 0; x < CHUNK_WIDTH; ++x) {
         for (int z = 0; z < CHUNK_WIDTH; ++z) {
             bool sunlight = true;

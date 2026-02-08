@@ -6,6 +6,7 @@
 #include "Common/Ligth.h"
 #include "Common/Utils/ChunkNeighbours.h"
 #include "Common/Network/NetworkChannel.h"
+#include "Common/Utils/Timer.h"
 
 namespace {
     int distanceFromOriginChunkPis(Mc::ChunkPos chunkPos, Mc::ChunkPos origin) {
@@ -34,6 +35,7 @@ namespace Mc {
 
         if (!m_updateQueue.Empty() && m_activeThreadsCount < MAX_WORKER_THREADS) {
             auto chunkPos = m_updateQueue.Pop().pos;
+            std::vector<ChunkPos> chunksPoses;
             ++m_activeThreadsCount;
             boost::asio::post(m_backgroundPool, [&,chunkPos]() {
                 auto chunk = std::make_shared<ChunkData>();
@@ -59,6 +61,7 @@ namespace Mc {
     }
 
     void Server::ServerWorld::propagadeLight(ChunkPos chunkPos) {
+        Utils::Timer timer{"propagade Light"};
         struct LightNode {
             int x, y, z;
         };

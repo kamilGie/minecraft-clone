@@ -113,7 +113,7 @@ namespace Mc {
             });
             auto end = std::chrono::high_resolution_clock::now();
             std::chrono::duration<double> elapsed_seconds = end - start;
-            LOG_TRACE("posting dirty chunks took", elapsed_seconds.count());
+            LOG_TRACE("posting dirty chunks took {}", elapsed_seconds.count());
         }
         m_dirtyChunks.clear();
 

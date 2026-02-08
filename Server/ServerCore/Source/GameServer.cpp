@@ -15,10 +15,10 @@ namespace {
 
 namespace Mc::Server {
     GameServer::GameServer(std::unique_ptr<ServerSpecification> spec, std::stop_token st) : m_spec(std::move(spec)),
-        m_st(std::move(st)), m_world( m_spec.get()->seed) {
+        m_st(std::move(st)), m_world(m_spec.get()->seed) {
         LOG_INFO("Server Init");
         m_networkChannel = m_spec->CreateServerChannel();
-        m_world.AddListener<NetworkWorldListener>(m_networkChannel.get(),&m_remotePlayers);
+        m_world.AddListener<NetworkWorldListener>(m_networkChannel.get(), &m_remotePlayers);
     }
 
 
@@ -36,10 +36,10 @@ namespace Mc::Server {
                     const auto newPos = std::get<Network::Player>(packet).position;
                     if (auto chunkPos = PositionToChunkPos(newPos); chunkPos != PositionToChunkPos( m_remotePlayers.position)) {
                         LOG_INFO("server: new chunk pos {}", std::get<Network::Player>(packet).position);
-                        m_world.PlayerChunkStreaming(chunkPos,m_remotePlayers);
-                                                                        }
+                        m_world.PlayerChunkStreaming(chunkPos, m_remotePlayers);
+                    }
                     m_remotePlayers.position = newPos;
-                } else if ( auto blockChange = std::get_if<BlockChange>(&packet)) {
+                } else if (auto blockChange = std::get_if<BlockChange>(&packet)) {
                     m_world.SetBlockType(blockChange->pos, blockChange->newType);
                 }
             }
@@ -47,5 +47,4 @@ namespace Mc::Server {
             std::this_thread::sleep_until(nextTickTime);
         }
     }
-
 }

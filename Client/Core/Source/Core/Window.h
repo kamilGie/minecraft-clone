@@ -17,7 +17,7 @@ namespace Core {
 		uint32_t Width = 1920;
 		uint32_t Height = 1080;
 		bool IsResizeable = true;
-		bool VSync = false;
+		bool VSync = true;
 
 		using EventCallbackFn = std::function<void(Event&)>;
 		EventCallbackFn EventCallback;

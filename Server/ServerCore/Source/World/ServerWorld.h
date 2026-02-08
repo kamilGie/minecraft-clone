@@ -27,8 +27,8 @@ namespace Mc::Server {
         UniquePriorityQueue m_updateQueue;
         ChunkSet m_pendingChunkData;
 
-        boost::asio::thread_pool m_backgroundPool{2};
+        boost::asio::thread_pool m_backgroundPool{4};
         std::atomic<int> m_activeThreadsCount{0};
-        const int MAX_WORKER_THREADS = 2;
+        const int MAX_WORKER_THREADS = 4;
     };
 }
