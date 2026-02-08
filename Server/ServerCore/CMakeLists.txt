@@ -15,6 +15,7 @@ set(SOURCES
 
         Source/World/ServerWorld.cpp
         Source/World/ServerWorld.h
+        Source/World/NetworkWorldListener.h
 )
 
 add_library(Server STATIC ${SOURCES})

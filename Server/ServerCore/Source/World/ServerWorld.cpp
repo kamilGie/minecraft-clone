@@ -26,6 +26,9 @@ namespace Mc {
             for (auto &chunk: chunks) {
                 m_chunksData[chunk->pos] = chunk;
                 propagadeLight(chunk->pos);
+                for (auto &listener: m_listeners) {
+                    listener->OnChunkLoaded(chunk->pos);
+                }
             }
         }
         if (!m_dirtyChunks.empty()) {
@@ -50,16 +53,12 @@ namespace Mc {
         }
     }
 
-    void Server::ServerWorld::PlayerChunkStreaming(const ChunkPos chunkPos,RemotePlayer &remotePlayer, Network::NetworkChannel *networkChannel) {
+    void Server::ServerWorld::PlayerChunkStreaming(const ChunkPos chunkPos,RemotePlayer &remotePlayer) {
         for (int i = -16; i < 16; i++) {
             for (int j = -16; j < 16; j++) {
                 std::shared_ptr<ChunkData> chunk;
                 auto nChunkPos = ChunkPos{chunkPos.x + i, chunkPos.z + j};
-                if (!remotePlayer.m_chunkGenerated.contains(nChunkPos) &&  m_chunksData.contains(nChunkPos)) {
-                    chunk = m_chunksData.at(nChunkPos);
-                    networkChannel->SendPacket(*chunk);
-                    remotePlayer.m_chunkGenerated.insert(nChunkPos);
-                } else if(!m_pendingChunkData.contains(nChunkPos)) {
+                if(!m_pendingChunkData.contains(nChunkPos)) {
                     m_pendingChunkData.insert(nChunkPos);
                     m_updateQueue.Push(nChunkPos, distanceFromOriginChunkPis(nChunkPos, chunkPos));
                 }

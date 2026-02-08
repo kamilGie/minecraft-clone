@@ -18,7 +18,7 @@ namespace Mc::Server {
         ServerWorld(int seed);
         void update();
 
-        void PlayerChunkStreaming(ChunkPos chunkPos, RemotePlayer &remotePlayer, Network::NetworkChannel *networkChannel);
+        void PlayerChunkStreaming(ChunkPos chunkPos,RemotePlayer &remotePlayer);
 
     private:
         void propagadeLight(ChunkPos chunkPos);

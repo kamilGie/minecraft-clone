@@ -6,6 +6,7 @@
 #include "Common/Ligth.h"
 #include "Common/Log/Log.h"
 #include "Common/World/World.h"
+#include "World/NetworkWorldListener.h"
 
 namespace {
     constexpr int TPS = 20;
@@ -17,6 +18,7 @@ namespace Mc::Server {
         m_st(std::move(st)), m_world( m_spec.get()->seed) {
         LOG_INFO("Server Init");
         m_networkChannel = m_spec->CreateServerChannel();
+        m_world.AddListener<NetworkWorldListener>(m_networkChannel.get(),&m_remotePlayers);
     }
 
 
@@ -34,7 +36,7 @@ namespace Mc::Server {
                     const auto newPos = std::get<Network::Player>(packet).position;
                     if (auto chunkPos = PositionToChunkPos(newPos); chunkPos != PositionToChunkPos( m_remotePlayers.position)) {
                         LOG_INFO("server: new chunk pos {}", std::get<Network::Player>(packet).position);
-                        m_world.PlayerChunkStreaming(chunkPos,m_remotePlayers,m_networkChannel.get());
+                        m_world.PlayerChunkStreaming(chunkPos,m_remotePlayers);
                                                                         }
                     m_remotePlayers.position = newPos;
                 }

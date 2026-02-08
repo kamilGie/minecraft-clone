@@ -2,6 +2,7 @@
 
 #include "Common/Ligth.h"
 #include "Common/Utils/PositionTo.h"
+#include "WorldListener.h"
 
 namespace {
     int fast_mod(const int x) {
@@ -40,6 +41,10 @@ namespace Mc {
         for (auto dirtyChunkPos: dirtyChunksPos) {
             m_dirtyChunks.insert(dirtyChunkPos);
         }
+
+        for (auto &listener: m_listeners) {
+            listener->OnBlockChanged(position.x, position.y, position.z, newType);
+        }
     }
 
     uint8_t World::GetLightAt(glm::vec3 position) const {
@@ -67,6 +72,20 @@ namespace Mc {
             it->second->SetLight(x, y, z, newLight);
         } else {
             assert(false);
+        }
+    }
+
+    void World::SetChunkData(const ChunkPos chunkPos, const std::shared_ptr<ChunkData> &chunkData) {
+        m_chunksData[chunkPos] = std::move(chunkData);
+        for (auto &listener: m_listeners) {
+            listener->OnChunkLoaded(chunkPos);
+        }
+    }
+
+    void World::UnloadChunkData(ChunkPos chunkPos) {
+        m_chunksData[chunkPos] = nullptr;
+        for (auto &listener: m_listeners) {
+            listener->OnChunkUnloaded(chunkPos);
         }
     }
 }
