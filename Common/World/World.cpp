@@ -33,6 +33,7 @@ namespace Mc {
 
             auto it = m_chunksData.find(chunkPos);
             if (it != m_chunksData.end()) {
+                if (it->second->GetBlockType(x, y, z) == newType) {return;}
                 it->second->SetBlockType(x, y, z, newType);
             }
         }

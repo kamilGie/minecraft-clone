@@ -31,14 +31,6 @@ namespace Mc {
                 }
             }
         }
-        if (!m_dirtyChunks.empty()) {
-            for (auto pos: m_dirtyChunks) {
-                if (m_chunksData.contains(pos)) {
-                    // m_networkChannel->SendPacket(*m_chunkData[pos]);
-                }
-            }
-            m_dirtyChunks.clear();
-        }
 
         if (!m_updateQueue.Empty() && m_activeThreadsCount < MAX_WORKER_THREADS) {
             auto chunkPos = m_updateQueue.Pop().pos;

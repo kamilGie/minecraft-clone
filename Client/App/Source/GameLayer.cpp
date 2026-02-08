@@ -4,19 +4,20 @@
 #include "imgui.h"
 #include "GameDefines.h"
 
-#include "../../../Common/Utils/PositionTo.h"
+#include "Common/Utils/PositionTo.h"
 
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtx/vector_angle.hpp>
 
 #include "raudio.h"
+#include "ServerSpecification.h"
 #include "StartServer.h"
-#include "../../../Server/ServerCore/Source/GameServer.h"
 #include "Common/Log/Log.h"
 #include "Core/Application.h"
 #include "Core/InputEvents.h"
 #include "Core/Renderer/ChunkVertexArray.h"
+#include "NetworkClientWorldListener.h"
 
 namespace Mc {
     GameLayer::GameLayer() {
@@ -24,6 +25,7 @@ namespace Mc {
 
         auto serverSpec = std::make_unique<Server::LocalServerSpecification>();
         m_networkChannel = serverSpec->CreateClientChannel();
+        m_world.AddListener<NetworkClientWorldListener>(m_networkChannel.get());
         m_serverThread = std::jthread([spec = std::move(serverSpec)](std::stop_token st) mutable {
             StartServer(std::move(spec), st);
         });
@@ -48,6 +50,8 @@ namespace Mc {
             LOG_INFO("client: recived packet ");
             if (auto chunkData = std::get_if<ChunkData>(&packet)) {
                 m_world.chunksData()[chunkData->pos] = std::make_shared<ChunkData>(*chunkData);
+            } else if (auto blockChage = std::get_if<BlockChange>(&packet)) {
+                m_world.SetBlockType(blockChage->pos, Block::Type::AIR);
             }
         }
         m_networkChannel->SendPacket(Network::Player{m_player.position()});

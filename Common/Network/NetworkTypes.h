@@ -1,7 +1,7 @@
 #pragma once
 #include <variant>
 
-#include "../World/World.h"
+#include "Common/World/World.h"
 #include "glm/vec3.hpp"
 
 namespace Mc::Network {

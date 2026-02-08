@@ -39,6 +39,8 @@ namespace Mc::Server {
                         m_world.PlayerChunkStreaming(chunkPos,m_remotePlayers);
                                                                         }
                     m_remotePlayers.position = newPos;
+                } else if ( auto blockChange = std::get_if<BlockChange>(&packet)) {
+                    m_world.SetBlockType(blockChange->pos, blockChange->newType);
                 }
             }
             nextTickTime += std::chrono::duration_cast<std::chrono::steady_clock::duration>(TimePerTick);

@@ -28,7 +28,8 @@ set(SOURCES
         Source/SetChunkMesh.h
 )
 
-add_executable(Minecraft)
+add_executable(Minecraft
+        Source/NetworkClientWorldListener.h)
 
 target_sources(Minecraft PRIVATE ${SOURCES})
 
