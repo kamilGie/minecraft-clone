@@ -20,12 +20,6 @@ namespace Mc {
     Server::ServerWorld::ServerWorld(int seed) : m_terrainGenerator(seed) {
     }
 
-    void Server::ServerWorld::decorateChunk(ChunkPos chunk_pos) {
-        assert(m_neighboursCount.contains(chunk_pos));
-        m_chunksData[chunk_pos]->SetBlockType(10, 150, 10, Block::Type::DIAMOND_ORE);
-    }
-
-
     void Server::ServerWorld::update() {
         if (!m_generatedChunks.Empty()) {
             auto chunks = m_generatedChunks.PopAll();
@@ -56,14 +50,43 @@ namespace Mc {
 
         if (!m_decorateQueue.empty()) {
             for (auto chunkPos: m_decorateQueue) {
-                decorateChunk(chunkPos);
+                auto ctx = LocalChunkContext{m_chunksData, chunkPos};
+                m_terrainGenerator.DecorateChunk(ctx);
+                m_DecoratedChunks.insert(chunkPos);
+
+                int myNeighboursCount{0};
+                for (int dx = -1; dx <= 1; dx++) {
+                    for (int dz = -1; dz <= 1; dz++) {
+                        if (dx == 0 && dz == 0) continue;
+                        const auto nChunkPos = ChunkPos{chunkPos.x + dx, chunkPos.z + dz};
+                        if (m_DecoratedChunks.contains(nChunkPos)) {
+                            m_neighboursDecoratedCount.at(nChunkPos)++;
+                            myNeighboursCount++;
+                            if (m_neighboursDecoratedCount.at(nChunkPos) == 8) {
+                                m_propagateQueue.insert(nChunkPos);
+                            }
+                        }
+                    }
+                }
+                m_neighboursDecoratedCount[chunkPos] = myNeighboursCount;
+                if (myNeighboursCount == 8) {
+                    m_propagateQueue.insert(chunkPos);
+                }
+            }
+            m_decorateQueue.clear();
+        }
+
+        if (!m_propagateQueue.empty()) {
+            for (auto chunkPos: m_propagateQueue) {
+                auto ctx = LocalChunkContext{m_chunksData, chunkPos};
+                m_terrainGenerator.PropagadeLightChunk(ctx);
                 propagadeLight(chunkPos);
                 for (auto &listener: m_listeners) {
                     listener->OnChunkLoaded(chunkPos);
                 }
             }
-            m_decorateQueue.clear();
-        };
+            m_propagateQueue.clear();
+        }
 
         if (!m_updateQueue.Empty() && m_activeThreadsCount < MAX_WORKER_THREADS) {
             auto chunkPos = m_updateQueue.Pop().pos;
@@ -146,7 +169,7 @@ namespace Mc {
                 }
             }
         }
-        LocalLightContext context{m_chunksData, chunkPos};
+        LocalChunkContext context{m_chunksData, chunkPos};
 
 
         while (!lightQueue.empty()) {

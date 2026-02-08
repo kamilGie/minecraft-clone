@@ -2,6 +2,7 @@
 #include "Common/World/World.h"
 #include "Common/Log/Log.h"
 #include "Common/Utils/Timer.h"
+#include "Common/World/LocalChunkContext.h"
 
 void Mc::TerrainGenerator::FillChunk(ChunkData &data) const {
     Utils::Timer timer{std::format("Generate chunk ({}, {})",data.pos.x, data.pos.z) };
@@ -186,4 +187,86 @@ void Mc::TerrainGenerator::FillChunk(ChunkData &data) const {
         CheckNeighbor(x, y, z + 1);
         CheckNeighbor(x, y, z - 1);
     }
+}
+
+void Mc::TerrainGenerator::TrySpawnTree(LocalChunkContext& ctx, int x, int y, int z, std::mt19937& rng) const {
+    int height = 5;
+
+    for (int i = 0; i < height; ++i) {
+        Block::Type block = ctx.GetBlockType(x, y + i, z);
+        if (block != Block::Type::AIR && block != Block::Type::GRASS) {
+            return;
+        }
+    }
+
+    for (int ly = y + height - 3; ly <= y + height; ++ly) {
+        int radius = (ly == y + height) ? 1 : 2;
+
+        for (int lx = x - radius; lx <= x + radius; ++lx) {
+            for (int lz = z - radius; lz <= z + radius; ++lz) {
+
+                if (ctx.GetBlockType(lx, ly, lz) == Block::Type::AIR) {
+                    ctx.SetBlockType(lx, ly, lz, Block::Type::OAK_LEAVES);
+                }
+            }
+        }
+    }
+
+    for (int i = 0; i < height; ++i) {
+        ctx.SetBlockType(x, y + i, z, Block::Type::OAK_LOG);
+    }
+}
+
+void Mc::TerrainGenerator::DecorateChunk(LocalChunkContext& ctx) const {
+    int chunkSeed =  hash_value(ctx.chunks[4]->pos);
+    std::mt19937 rng(chunkSeed + m_seed);
+
+    int worldXBase = ctx.centerX * CHUNK_WIDTH;
+    int worldZBase = ctx.centerZ * CHUNK_WIDTH;
+
+    const int GRID_SIZE = 4;
+
+    const float forestScale = 0.008f;
+    const float forestOffset = 5000.0f;
+
+    for (int cx = 0; cx < CHUNK_WIDTH; cx += GRID_SIZE) {
+        for (int cz = 0; cz < CHUNK_WIDTH; cz += GRID_SIZE) {
+
+            int offsetX = rng() % GRID_SIZE;
+            int offsetZ = rng() % GRID_SIZE;
+
+            int localX = cx + offsetX;
+            int localZ = cz + offsetZ;
+
+            int globalX = worldXBase + localX;
+            int globalZ = worldZBase + localZ;
+
+            float density = noiseBase.noise((globalX + forestOffset) * forestScale, (globalZ + forestOffset) * forestScale);
+
+            if (density < 0.2f) continue;
+
+            if ((rng() % 100) < 40) continue;
+
+            int surfaceY = -1;
+            for (int y = CHUNK_HEIGHT - 1; y > 0; --y) {
+                Block::Type t = ctx.GetBlockType(globalX, y, globalZ);
+                if (t != Block::Type::AIR && t != Block::Type::OAK_LEAVES && t != Block::Type::OAK_LOG) {
+                    surfaceY = y;
+                    break;
+                }
+            }
+
+            if (surfaceY > 50 && surfaceY < 100) {
+                Block::Type ground = ctx.GetBlockType(globalX, surfaceY, globalZ);
+
+                if (ground == Block::Type::GRASS || ground == Block::Type::DIRT) {
+                    TrySpawnTree(ctx, globalX, surfaceY + 1, globalZ, rng);
+                }
+            }
+        }
+    }
+}
+
+void Mc::TerrainGenerator::PropagadeLightChunk(LocalChunkContext& ctx) const {
+
 }

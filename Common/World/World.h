@@ -13,7 +13,6 @@ namespace Mc {
     struct ChunkSnapshot {
         ChunkData center;
         ChunkData left, right, front, back;
-        ChunkData frontLeft, frontRight, backLeft, backRight;
     };
 
     struct BlockChange {

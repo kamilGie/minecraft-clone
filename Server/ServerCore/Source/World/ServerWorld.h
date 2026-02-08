@@ -17,8 +17,6 @@ namespace Mc::Server {
         public:
         ServerWorld(int seed);
 
-        void decorateChunk(ChunkPos chunk_pos);
-
         void update();
 
         void PlayerChunkStreaming(ChunkPos chunkPos,RemotePlayer &remotePlayer);
@@ -28,9 +26,12 @@ namespace Mc::Server {
         TerrainGenerator m_terrainGenerator;
         AsyncQueue<std::shared_ptr<ChunkData> > m_generatedChunks{};
         UniquePriorityQueue m_updateQueue;
+        ChunkSet m_DecoratedChunks;
         ChunkSet m_decorateQueue;
+        ChunkSet m_propagateQueue;
         ChunkSet m_pendingChunkData;
         boost::unordered_flat_map<ChunkPos, uint8_t > m_neighboursCount;
+        boost::unordered_flat_map<ChunkPos, uint8_t > m_neighboursDecoratedCount;
 
         boost::asio::thread_pool m_backgroundPool{4};
         std::atomic<int> m_activeThreadsCount{0};

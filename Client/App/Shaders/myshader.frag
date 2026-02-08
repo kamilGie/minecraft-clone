@@ -10,7 +10,7 @@ uniform sampler2D u_texture;
 void main(){
     vec4 texColor =  texture(u_texture, v_texCord);
     vec3 colors = texColor.rgb * max(v_lightLevel/15.f , 0.05f);
-    if (texColor.a < 0.1){
+    if (texColor.a < 0.5){
         discard;
     }
 

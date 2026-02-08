@@ -23,6 +23,7 @@ set(SOURCES
 add_library(Common STATIC
         World/ChunkData.h
         Utils/Timer.h
+        World/LocalChunkContext.h
 )
 
 target_sources(Common PRIVATE ${SOURCES})
