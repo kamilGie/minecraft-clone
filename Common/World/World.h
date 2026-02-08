@@ -109,4 +109,19 @@ namespace Mc {
     };
     using ChunkMap = boost::unordered_flat_map<ChunkPos, std::shared_ptr<ChunkData> >;
     using ChunkSet = boost::unordered_flat_set<ChunkPos>;
+
+    class World {
+    public:
+        Block::Type GetBlockAt(glm::vec3 position) const;
+
+        void SetBlockType(glm::vec3 position, Block::Type newType);
+
+        uint8_t GetLightAt(glm::vec3 position) const;
+
+        void SetLight(glm::vec3 position, uint8_t newType);
+
+    protected:
+        ChunkMap m_chunksData;
+        ChunkSet m_dirtyChunks;
+    };
 }

@@ -1,5 +1,5 @@
 #pragma once
-#include "Common/World.h"
+#include "../World/World.h"
 
 namespace Mc {
     inline ChunkPos LeftNeighbour(ChunkPos pos) {

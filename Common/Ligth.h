@@ -1,7 +1,10 @@
 #pragma once
 #include <bitset>
+#include <chrono>
 
-#include "Common/World.h"
+#include "World/World.h"
+#include "Utils/PositionTo.h"
+#include "Log/Log.h"
 
 namespace Mc {
     struct LocalLightContext {
@@ -76,8 +79,8 @@ namespace Mc {
 
     inline std::vector<ChunkPos> LightUpdateAfterBlockChange(ChunkMap chunkData, BlockChange blockChange) {
         auto start = std::chrono::high_resolution_clock::now();
-        int x = std::floor(blockChange.pos.x);
-        int z = std::floor(blockChange.pos.z);
+        int x = static_cast<int>(std::floor(blockChange.pos.x));
+        int z = static_cast<int>(std::floor(blockChange.pos.z));
         int y = static_cast<int>(blockChange.pos.y);
         std::queue<LightNode> lightQueue;
         struct Offset {
@@ -179,8 +182,8 @@ namespace Mc {
         std::vector<ChunkPos> dirtyChunks{};
         for (int x = 0; x < 3; x++) {
             for (int z = 0; z < 3; z++) {
-                if (ctx.chunkChanged[x+z*3]) {
-                    dirtyChunks.emplace_back(ctx.chunks[x+ z*3]->pos);
+                if (ctx.chunkChanged[x + z * 3]) {
+                    dirtyChunks.emplace_back(ctx.chunks[x + z * 3]->pos);
                 }
             }
         }

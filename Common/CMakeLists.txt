@@ -11,15 +11,15 @@ set(SOURCES
         Utils/AsyncQueue.h
         Network/NetworkChannel.h
         Network/NetworkTypes.h
-        World.h
+        World/World.h
         Type.h
-        TerrainGenerator.cpp
-        TerrainGenerator.h
+        Utils/PositionTo.h
+        Utils/ChunkNeighbours.h
+        Ligth.h
+        World/World.cpp
 )
 
-add_library(Common STATIC
-        Ligth.h
-        Utils/ChunkNeighbours.h)
+add_library(Common STATIC)
 
 target_sources(Common PRIVATE ${SOURCES})
 

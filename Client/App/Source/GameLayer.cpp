@@ -4,7 +4,7 @@
 #include "imgui.h"
 #include "GameDefines.h"
 
-#include "Utils/PositionTo.h"
+#include "../../../Common/Utils/PositionTo.h"
 
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -47,7 +47,7 @@ namespace Mc {
         for (auto &packet: m_packets) {
             LOG_INFO("client: recived packet ");
             if (auto chunkData = std::get_if<ChunkData>(&packet)) {
-                m_world.m_chunkData[chunkData->pos] = std::make_shared<ChunkData>(*chunkData);
+                m_world.chunksData()[chunkData->pos] = std::make_shared<ChunkData>(*chunkData);
             }
         }
         m_networkChannel->SendPacket(Network::Player{m_player.position()});

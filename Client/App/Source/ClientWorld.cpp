@@ -1,7 +1,7 @@
 #include <imgui.h>
 #include "ClientWorld.h"
 #include "Utils/directionVector.h"
-#include "Utils/PositionTo.h"
+#include "Common/Utils/PositionTo.h"
 #include <glm/common.hpp>
 #include <boost/asio/post.hpp>
 #include <algorithm>
@@ -14,9 +14,6 @@
 namespace {
     constexpr int CHUNK_AREA = Mc::CHUNK_WIDTH * Mc::CHUNK_WIDTH;
 
-    int fast_mod(const int x) {
-        return x & (Mc::CHUNK_WIDTH - 1);
-    }
 }
 
 namespace Mc {
@@ -47,67 +44,6 @@ namespace Mc {
         assert(z >= 0 && z < CHUNK_WIDTH);
         return light[x + z * CHUNK_WIDTH + y * CHUNK_AREA];
     }
-
-    Block::Type ClientWorld::GetBlockAt(glm::vec3 position) const {
-        ChunkPos chunkPos = PositionToChunkPos(position);
-
-        int x = fast_mod(static_cast<int>(std::floor(position.x)));
-        int z = fast_mod(static_cast<int>(std::floor(position.z)));
-        int y = static_cast<int>(position.y);
-
-        if (auto it = m_chunkData.find(chunkPos); it != m_chunkData.end()) {
-            return it->second->GetBlockType(x, y, z);
-        }
-        return Block::Type::AIR;
-    }
-
-    void ClientWorld::SetBlockType(const glm::vec3 position, const Block::Type newType) {
-        ChunkPos chunkPos = PositionToChunkPos(position);
-        {
-            int x = fast_mod(static_cast<int>(std::floor(position.x)));
-            int z = fast_mod(static_cast<int>(std::floor(position.z)));
-            int y = static_cast<int>(position.y);
-
-            auto it = m_chunkData.find(chunkPos);
-            if (it != m_chunkData.end()) {
-                it->second->SetBlockType(x, y, z, newType);
-            }
-        }
-        auto dirtyChunksPos = LightUpdateAfterBlockChange(m_chunkData ,{position,newType});
-
-        for (auto dirtyChunkPos : dirtyChunksPos) {
-            m_dirtyChunks.insert(dirtyChunkPos);
-        }
-    }
-
-    uint8_t ClientWorld::GetLightAt(glm::vec3 position) const {
-        ChunkPos chunkPos = PositionToChunkPos(position);
-
-        int x = fast_mod(static_cast<int>(std::floor(position.x)));
-        int z = fast_mod(static_cast<int>(std::floor(position.z)));
-        int y = static_cast<int>(position.y);
-
-        if (auto it = m_chunkData.find(chunkPos); it != m_chunkData.end()) {
-            return it->second->GetLight(x, y, z);
-        }
-        assert(false);
-        return 0;
-    }
-
-    void ClientWorld::SetLight(glm::vec3 position, uint8_t newLight) {
-        ChunkPos chunkPos = PositionToChunkPos(position);
-        int x = fast_mod(static_cast<int>(std::floor(position.x)));
-        int z = fast_mod(static_cast<int>(std::floor(position.z)));
-        int y = static_cast<int>(position.y);
-
-        auto it = m_chunkData.find(chunkPos);
-        if (it != m_chunkData.end()) {
-            it->second->SetLight(x, y, z, newLight);
-        } else {
-            assert(false);
-        }
-    }
-
 
     std::vector<std::unique_ptr<ChunkMeshResult> > ClientWorld::SyncAndGetReadyMeshes() {
         return m_meshResults.PopAll();;
@@ -152,16 +88,16 @@ namespace Mc {
                 ChunkPos rPos = {pos.x + 1, pos.z};
                 ChunkPos fPos = {pos.x, pos.z - 1};
                 ChunkPos bPos = {pos.x, pos.z + 1};
-                if (!(m_chunkData.contains(cPos) && m_chunkData.contains(lPos) && m_chunkData.contains(rPos) &&
-                      m_chunkData.contains(fPos) && m_chunkData.contains(bPos))) { continue; };
+                if (!(m_chunksData.contains(cPos) && m_chunksData.contains(lPos) && m_chunksData.contains(rPos) &&
+                      m_chunksData.contains(fPos) && m_chunksData.contains(bPos))) { continue; };
                 m_chunkGenerated.emplace(cPos);
 
                 auto snapshot = std::make_shared<ChunkSnapshot>();
-                snapshot->center = *m_chunkData.at(cPos);
-                snapshot->left = *m_chunkData.at(lPos);
-                snapshot->right = *m_chunkData.at(rPos);
-                snapshot->front = *m_chunkData.at(fPos);
-                snapshot->back = *m_chunkData.at(bPos);
+                snapshot->center = *m_chunksData.at(cPos);
+                snapshot->left = *m_chunksData.at(lPos);
+                snapshot->right = *m_chunksData.at(rPos);
+                snapshot->front = *m_chunksData.at(fPos);
+                snapshot->back = *m_chunksData.at(bPos);
                 snapshots.emplace_back(snapshot);
             }
             ++m_activeThreadsCount;
@@ -188,7 +124,7 @@ namespace Mc {
         m_chunksToDraw.clear();
         for (const auto &[x, z]: m_chunkOffsetIt) {
             const ChunkPos chunkPos{x + centerChunkPos.x, z + centerChunkPos.z};
-            if (m_chunkData.contains(chunkPos) && !m_chunkGenerated.contains(chunkPos)) {
+            if (m_chunksData.contains(chunkPos) && !m_chunkGenerated.contains(chunkPos)) {
                 m_dirtyChunks.insert(chunkPos);
             }
             m_chunksToDraw.push_back(chunkPos);

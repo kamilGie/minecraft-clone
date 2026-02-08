@@ -16,7 +16,6 @@ set(SOURCES
         Source/SoundManager.cpp
         Source/SoundManager.h
         Source/Utils/directionVector.h
-        Source/Utils/PositionTo.h
         Source/GameLayer.cpp
         Source/GameLayer.h
         Source/Player.cpp
