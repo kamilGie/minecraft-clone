@@ -47,12 +47,12 @@ namespace Mc {
         }
     }
 
-    void Server::ServerWorld::PlayerChunkStreaming(const ChunkPos chunkPos,RemotePlayer &remotePlayer) {
+    void Server::ServerWorld::PlayerChunkStreaming(const ChunkPos chunkPos, RemotePlayer &remotePlayer) {
         for (int i = -16; i < 16; i++) {
             for (int j = -16; j < 16; j++) {
                 std::shared_ptr<ChunkData> chunk;
                 auto nChunkPos = ChunkPos{chunkPos.x + i, chunkPos.z + j};
-                if(!m_pendingChunkData.contains(nChunkPos)) {
+                if (!m_pendingChunkData.contains(nChunkPos)) {
                     m_pendingChunkData.insert(nChunkPos);
                     m_updateQueue.Push(nChunkPos, distanceFromOriginChunkPis(nChunkPos, chunkPos));
                 }
@@ -141,7 +141,7 @@ namespace Mc {
 
                 if (uint8_t neighborLight = context.GetLight(nx, ny, nz); neighborLight < currentLight - 1) {
                     m_dirtyChunks.insert(PositionToChunkPos({nx, ny, nz}));
-                    if (Block::TransparentBlocks.contains(context.GetBlockType(nx, ny, nz))) {
+                    if (Block::IsTransparent(context.GetBlockType(nx, ny, nz))) {
                         context.SetLight(nx, ny, nz, currentLight - 1);
                         lightQueue.emplace(nx, ny, nz);
                     }

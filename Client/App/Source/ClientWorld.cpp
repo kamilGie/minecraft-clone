@@ -10,6 +10,7 @@
 #include "SoundManager.h"
 #include "Common/Ligth.h"
 #include "Common/Log/Log.h"
+#include "Common/Utils/Timer.h"
 
 namespace {
     constexpr int CHUNK_AREA = Mc::CHUNK_WIDTH * Mc::CHUNK_WIDTH;
@@ -80,7 +81,6 @@ namespace Mc {
 
     void ClientWorld::Update(float deltaTime, glm::vec3 position) {
         if (!m_dirtyChunks.empty() && m_activeThreadsCount < MAX_WORKER_THREADS) {
-            auto start = std::chrono::high_resolution_clock::now();
             std::vector<std::shared_ptr<ChunkSnapshot> > snapshots;
             for (auto pos: m_dirtyChunks) {
                 ChunkPos cPos = {pos.x, pos.z};
@@ -100,20 +100,20 @@ namespace Mc {
                 snapshot->back = *m_chunksData.at(bPos);
                 snapshots.emplace_back(snapshot);
             }
-            ++m_activeThreadsCount;
-            boost::asio::post(m_backgroundPool, [this, snapshots] {
-                std::vector<std::unique_ptr<ChunkMeshResult> > results;
-                for (auto snapshot: snapshots) {
-                    results.emplace_back(std::make_unique<ChunkMeshResult>(SetChunkMesh(*snapshot)));
-                }
-                for (auto &res: results) {
-                    m_meshResults.Push(std::move(res));
-                }
-                --m_activeThreadsCount;
-            });
-            auto end = std::chrono::high_resolution_clock::now();
-            std::chrono::duration<double> elapsed_seconds = end - start;
-            LOG_TRACE("posting dirty chunks took {}", elapsed_seconds.count());
+            if (!snapshots.empty()) {
+                ++m_activeThreadsCount;
+                boost::asio::post(m_backgroundPool, [this, snapshots] {
+                    std::vector<std::unique_ptr<ChunkMeshResult> > results;
+                    for (auto snapshot: snapshots) {
+                        Utils::Timer timer{"Generate Chunk Meshes"};
+                        results.emplace_back(std::make_unique<ChunkMeshResult>(SetChunkMesh(*snapshot)));
+                    }
+                    for (auto &res: results) {
+                        m_meshResults.Push(std::move(res));
+                    }
+                    --m_activeThreadsCount;
+                });
+            }
         }
         m_dirtyChunks.clear();
 

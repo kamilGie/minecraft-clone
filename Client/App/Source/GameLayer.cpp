@@ -51,7 +51,7 @@ namespace Mc {
             if (auto chunkData = std::get_if<ChunkData>(&packet)) {
                 m_world.chunksData()[chunkData->pos] = std::make_shared<ChunkData>(*chunkData);
             } else if (auto blockChage = std::get_if<BlockChange>(&packet)) {
-                m_world.SetBlockType(blockChage->pos, Block::Type::AIR);
+                m_world.SetBlockType(blockChage->pos, blockChage->newType);
             }
         }
         m_networkChannel->SendPacket(Network::Player{m_player.position()});

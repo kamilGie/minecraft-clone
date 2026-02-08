@@ -91,7 +91,7 @@ namespace Mc {
         };
 
         LocalLightContext ctx(chunkData, PositionToChunkPos(blockChange.pos));
-        if (Block::TransparentBlocks.contains(blockChange.newType)) {
+        if (Block::Properties[std::to_underlying(blockChange.newType) ].transparent) {
             uint8_t max_light = 0;
             for (auto n: neighbors) {
                 max_light = std::max(max_light, ctx.GetLight(n.dx + x, n.dy + y, n.dz + z));
@@ -138,7 +138,7 @@ namespace Mc {
                     int nlx = nx & 15;
                     int nlz = nz & 15;
 
-                    if (Block::TransparentBlocks.contains(nChunk->GetBlockType(nlx, ny, nlz))) {
+                    if ( Block::Properties[std::to_underlying(nChunk->GetBlockType(nlx, ny, nlz)) ].transparent){
                         uint8_t neighborLight = nChunk->GetLight(nlx, ny, nlz);
 
                         if (neighborLight != 0 && neighborLight < currentVal) {
@@ -169,7 +169,7 @@ namespace Mc {
                 if (ny < 0 || ny >= CHUNK_HEIGHT) continue;
 
                 if (uint8_t neighborLight = ctx.GetLight(nx, ny, nz); neighborLight < currentLight - 1) {
-                    if (Block::TransparentBlocks.contains(ctx.GetBlockType(nx, ny, nz))) {
+                    if (Block::Properties[std::to_underlying(ctx.GetBlockType(nx, ny, nz)) ].transparent){
                         ctx.SetLight(nx, ny, nz, currentLight - 1);
                         lightQueue.emplace(nx, ny, nz);
                     }

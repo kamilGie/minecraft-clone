@@ -119,8 +119,7 @@ void Mc::TerrainGenerator::FillChunk(ChunkData &data) const {
                             }
                         }
                     }
-                }
-                else if (y <= WATER_LEVEL) {
+                } else if (y <= WATER_LEVEL) {
                     data.SetBlockType(x, y, z, Block::Type::WATER);
                 }
             }
@@ -131,21 +130,24 @@ void Mc::TerrainGenerator::FillChunk(ChunkData &data) const {
     }
 
 
-    timer.Stop();
     struct LightNode {
-        int x, y, z;
+        int16_t x, y, z;
+        uint8_t light;
     };
-    std::queue<LightNode> lightQueue;
-    for (int x = 0; x < CHUNK_WIDTH; ++x) {
-        for (int z = 0; z < CHUNK_WIDTH; ++z) {
+
+    std::vector<LightNode> lightQueue;
+    lightQueue.reserve(CHUNK_VOLUME);
+
+    for (int16_t x = 0; x < CHUNK_WIDTH; ++x) {
+        for (int16_t z = 0; z < CHUNK_WIDTH; ++z) {
             bool sunlight = true;
             for (int y = CHUNK_HEIGHT - 1; y >= 0; --y) {
                 Block::Type type = data.GetBlockType(x, y, z);
 
-                if (Block::TransparentBlocks.contains(type)) {
+                if (Block::Properties[std::to_underlying(type)].transparent) {
                     if (sunlight) {
                         data.SetLight(x, y, z, 15);
-                        lightQueue.emplace(x, y, z);
+                        lightQueue.push_back(LightNode{x, static_cast<int16_t>(y), z, 15});
                     }
                 } else {
                     sunlight = false;
@@ -155,33 +157,33 @@ void Mc::TerrainGenerator::FillChunk(ChunkData &data) const {
         }
     }
 
-    while (!lightQueue.empty()) {
-        auto [x, y, z] = lightQueue.front();
-        lightQueue.pop();
+    int queueHead = 0;
+    while (queueHead < lightQueue.size()) {
+        auto [x, y, z,currentLight] = lightQueue[queueHead++];
 
-        uint8_t currentLight = data.GetLight(x, y, z);
         if (currentLight <= 1) continue;
 
-        struct Offset {
-            int dx, dy, dz;
-        };
-        const Offset neighbors[] = {
-            {1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}
-        };
-        for (const auto &offset: neighbors) {
-            int nx = x + offset.dx;
-            int ny = y + offset.dy;
-            int nz = z + offset.dz;
+        uint8_t nextVal = currentLight - 1;
 
-            if (ny < 0 || ny >= CHUNK_HEIGHT || nx< 0 || nx>=CHUNK_WIDTH || nz<0||nz>= CHUNK_WIDTH) continue;
-
-            if (uint8_t neighborLight = data.GetLight(nx, ny, nz); neighborLight < currentLight - 1) {
-                if (Block::TransparentBlocks.contains(data.GetBlockType(nx, ny, nz))) {
-                    data.SetLight(nx, ny, nz, currentLight - 1);
-                    lightQueue.emplace(nx, ny, nz);
+        auto CheckNeighbor = [&](int nx, int ny, int nz) {
+            if (nx >= 0 && nx < CHUNK_WIDTH &&
+                nz >= 0 && nz < CHUNK_WIDTH &&
+                ny >= 0 && ny < CHUNK_HEIGHT) {
+                if (data.GetLight(nx, ny, nz) < nextVal) {
+                    if (Block::Properties[std::to_underlying(data.GetBlockType(nx, ny, nz)) ].transparent ) {
+                        data.SetLight(nx, ny, nz, nextVal);
+                        lightQueue.push_back({(int16_t) nx, (int16_t) ny, (int16_t) nz, nextVal});
+                    }
                 }
             }
-        }
+        };
+
+        CheckNeighbor(x + 1, y, z);
+        CheckNeighbor(x - 1, y, z);
+        CheckNeighbor(x, y + 1, z);
+        CheckNeighbor(x, y - 1, z);
+        CheckNeighbor(x, y, z + 1);
+        CheckNeighbor(x, y, z - 1);
     }
 
     LOG_TRACE("filled chunk blocks for chunk ({0}, {1})", data.pos.x, data.pos.z);

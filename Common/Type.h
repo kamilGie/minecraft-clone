@@ -7,6 +7,8 @@
 #include <glm/vec3.hpp>
 #include <glm/vec2.hpp>
 
+#include "magic_enum.h"
+
 namespace Mc::Block {
     enum class Type: uint8_t {
         AIR,
@@ -46,17 +48,39 @@ namespace Mc::Block {
         {Type::GLASS, {{{24, 11}, {24, 11}, {24, 11}, {24, 11}, {24, 11}, {24, 11}}}},
         {Type::PINK_WOOL, {{{16, 5}, {16, 5}, {16, 5}, {16, 5}, {16, 5}, {16, 5}}}},
         {Type::SNOW, {{{1, 15}, {1, 15}, {1, 15}, {1, 15}, {12, 10}, {18, 14}}}},
-        {Type::BEDROCK, {{{0, 14}, {0, 14}, {0, 14}, {0, 14}, {0, 14}, {0, 14}}}},// to fix
-        {Type::WATER, {{{13, 4}, {13, 4}, {13, 4}, {13, 4}, {13, 4}, {13, 4}}}},// to fix
+        {Type::BEDROCK, {{{0, 14}, {0, 14}, {0, 14}, {0, 14}, {0, 14}, {0, 14}}}}, // to fix
+        {Type::WATER, {{{13, 4}, {13, 4}, {13, 4}, {13, 4}, {13, 4}, {13, 4}}}}, // to fix
 
     };
 
-    inline const std::unordered_set TransparentBlocks = {
-        Type::AIR,
-        Type::GLASS,
-        Type::OAK_LEAVES,
-        Type::WATER
+    struct BlockProperties {
+        bool transparent = false;
+        bool solid = true;
     };
+
+    constexpr size_t BLOCK_COUNT = (magic_enum::enum_count<Type>());
+    constexpr std::array<BlockProperties, BLOCK_COUNT> Properties = []() {
+        std::array<BlockProperties, BLOCK_COUNT> props{};
+
+        auto Set = [&](Type type, bool transparent, bool solid) {
+            props[static_cast<size_t>(type)] = {transparent, solid};
+        };
+
+        Set(Type::AIR, true, false);
+        Set(Type::WATER, true, false);
+        Set(Type::GLASS, true, true);
+        Set(Type::OAK_LEAVES, true, true);
+
+        return props;
+    }();
+
+    inline bool IsTransparent(const Type type) {
+        return Properties[std::to_underlying(type)].transparent;
+    }
+
+    inline bool IsSolid(const Type type) {
+        return Properties[std::to_underlying(type)].solid;
+    }
 
 
     struct Face {
@@ -88,4 +112,6 @@ namespace Mc::Block {
         Face({1, 1, 1}, {0, 1, 1}, {0, 1, 0}, {1, 1, 0}, FaceDirection::TOP),
         Face({1, 0, 0}, {0, 0, 0}, {0, 0, 1}, {1, 0, 1}, FaceDirection::BOTTOM)
     };
+
+
 }

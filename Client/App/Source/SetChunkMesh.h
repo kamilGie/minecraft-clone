@@ -48,7 +48,7 @@ namespace Mc {
 
                     for (const auto &face: Block::BlockFaces) {
                         const glm::ivec3 dirVec = directionVector(face.faceDirection);
-                        if (Block::TransparentBlocks.contains(getBlockFast(dirVec.x + x, dirVec.y + y, dirVec.z + z))) {
+                        if (Block::Properties[std::to_underlying(getBlockFast(dirVec.x + x, dirVec.y + y, dirVec.z + z))].transparent) {
                             glm::vec3 blockPosition{
                                 x + data.center.pos.x * CHUNK_WIDTH, y, z + data.center.pos.z * CHUNK_WIDTH
                             };
