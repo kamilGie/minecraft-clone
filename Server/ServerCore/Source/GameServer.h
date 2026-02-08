@@ -9,7 +9,7 @@
 
 namespace Mc::Server {
     struct RemotePlayer {
-        glm::vec3 position{-0};
+        glm::vec3 position{-9999};
         using ChunkSet = boost::unordered_flat_set<ChunkPos>;
         ChunkSet m_chunkGenerated;
     };

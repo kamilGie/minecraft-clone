@@ -49,7 +49,7 @@ namespace Mc {
         AsyncQueue<std::shared_ptr<ChunkData> > m_generatedChunks;
     private:
         TerrainGenerator m_terrainGenerator;
-        ChunkPos lastChunkPos{0, 0};
+        ChunkPos lastChunkPos{-999 ,-999};
 
         AsyncQueue<std::unique_ptr<ChunkMeshResult> > m_meshResults;
 

@@ -73,124 +73,11 @@ namespace Mc {
                 it->second->SetBlockType(x, y, z, newType);
             }
         }
+        auto dirtyChunksPos = LightUpdateAfterBlockChange(m_chunkData ,{position,newType});
 
-        auto start = std::chrono::high_resolution_clock::now();
-        int x = std::floor(position.x);
-        int z = std::floor(position.z);
-        int y = static_cast<int>(position.y);
-        std::queue<LightNode> lightQueue;
-        struct Offset {
-            int dx, dy, dz;
-        };
-        const Offset neighbors[] = {
-            {1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}
-        };
-
-        if (Block::TransparentBlocks.contains(newType)) {
-            uint8_t max_light = 0;
-            for (auto n: neighbors) {
-                max_light = std::max(max_light, GetLightAt({n.dx + x, n.dy + y, n.dz + z}));
-                m_dirtyChunks.insert(PositionToChunkPos({n.dx + x, n.dy + y, n.dz + z}));
-            }
-            if (max_light >= 1) {
-                SetLight({x, y, z}, max_light - 1);
-                lightQueue.emplace(x, y, z);
-            }
-            LOG_TRACE("block change: {0} newLightAtPlace {1}", newType, max_light-1);
-        } else {
-            struct LightRemovalNode {
-                int x, y, z;
-                uint8_t light;
-            };
-            auto start = std::chrono::high_resolution_clock::now();
-            uint8_t startLight = GetLightAt({x, y, z});
-
-            std::queue<LightRemovalNode> blackQueue;
-            blackQueue.emplace(x, y, z, startLight);
-
-            // 1. Inicjalizacja kontekstu przed pętlą
-            // Pobieramy pozycję pierwszego elementu jako środek gridu
-            auto [startX, startY, startZ, _] = blackQueue.front();
-            ChunkPos originChunkPos = {startX >> 4, startZ >> 4};
-
-            // To pobiera 9 pointerów. Kosztowne? Nie, to tylko 9 lookupów na CAŁY proces gaszenia światła.
-            LocalLightContext ctx(m_chunkData, originChunkPos);
-
-            while (!blackQueue.empty()) {
-                auto [bx, by, bz, currentVal] = blackQueue.front();
-                blackQueue.pop();
-
-                // SZYBKI ZAPIS
-                ctx.SetLight(bx, by, bz, 0);
-
-                // Oznaczamy chunk jako dirty (możesz to zrobić też wewnątrz SetLight kontekstu)
-                // Uwaga: Tutaj warto użyć wskaźnika z ctx, żeby nie szukać w mapie dirtyChunks
-                // Ale dla uproszczenia zostawmy tak:
-                m_dirtyChunks.insert({bx >> 4, bz >> 4});
-
-                if (currentVal <= 1) continue;
-
-                for (const auto &offset: neighbors) {
-                    int nx = bx + offset.dx;
-                    int ny = by + offset.dy;
-                    int nz = bz + offset.dz;
-
-                    if (ny < 0 || ny >= CHUNK_HEIGHT) continue;
-
-                    // SZYBKI ODCZYT (Bez hash mapy!)
-                    // Pobieramy wskaźnik do chunka raz
-                    ChunkData *nChunk = ctx.GetChunkFast(nx, nz);
-                    if (!nChunk) continue; // Chunk poza naszym cachem lub niezaładowany
-
-                    int nlx = nx & 15;
-                    int nlz = nz & 15;
-
-                    // Sprawdzamy blok i światło bezpośrednio na wskaźniku
-                    if (Block::TransparentBlocks.contains(nChunk->GetBlockType(nlx, ny, nlz))) {
-                        uint8_t neighborLight = nChunk->GetLight(nlx, ny, nlz);
-
-                        if (neighborLight != 0 && neighborLight < currentVal) {
-                            // Dodajemy do kolejki
-                            blackQueue.emplace(nx, ny, nz, neighborLight);
-                        } else if (neighborLight >= currentVal) {
-                            lightQueue.emplace(nx, ny, nz);
-                        }
-                    }
-                }
-            }
-
-            auto end = std::chrono::high_resolution_clock::now();
-            std::chrono::duration<double> elapsed_seconds = end - start;
-            LOG_TRACE("Compute black queue: {0} s", elapsed_seconds.count());
+        for (auto dirtyChunkPos : dirtyChunksPos) {
+            m_dirtyChunks.insert(dirtyChunkPos);
         }
-
-        while (!lightQueue.empty()) {
-            auto [xl, yl, zl] = lightQueue.front();
-            lightQueue.pop();
-
-            uint8_t currentLight = GetLightAt({xl, yl, zl});
-            if (currentLight <= 1) continue;
-            m_dirtyChunks.insert(PositionToChunkPos({xl, yl, zl}));
-
-            for (const auto &offset: neighbors) {
-                int nx = xl + offset.dx;
-                int ny = yl + offset.dy;
-                int nz = zl + offset.dz;
-
-                if (ny < 0 || ny >= CHUNK_HEIGHT) continue;
-
-                if (uint8_t neighborLight = GetLightAt({nx, ny, nz}); neighborLight < currentLight - 1) {
-                    m_dirtyChunks.insert(PositionToChunkPos({nx, ny, nz}));
-                    if (Block::TransparentBlocks.contains(GetBlockAt({nx, ny, nz}))) {
-                        SetLight({nx, ny, nz}, currentLight - 1);
-                        lightQueue.emplace(nx, ny, nz);
-                    }
-                }
-            }
-        }
-        auto end = std::chrono::high_resolution_clock::now();
-        std::chrono::duration<double> elapsed_seconds = end - start;
-        LOG_TRACE("place block took {0} s", elapsed_seconds.count());
     }
 
     uint8_t ClientWorld::GetLightAt(glm::vec3 position) const {
@@ -255,12 +142,6 @@ namespace Mc {
         LOG_TRACE("place {0} at {1}", blockType, pos);
     }
 
-    int ClientWorld::distance(ChunkPos chunkPos) {
-        int dx = lastChunkPos.x - chunkPos.x;
-        int dz = lastChunkPos.z - chunkPos.z;
-        return dx * dx + dz * dz;
-    }
-
     void ClientWorld::Update(float deltaTime, glm::vec3 position) {
         if (!m_dirtyChunks.empty() && m_activeThreadsCount < MAX_WORKER_THREADS) {
             auto start = std::chrono::high_resolution_clock::now();
@@ -301,7 +182,7 @@ namespace Mc {
         m_dirtyChunks.clear();
 
         auto centerChunkPos = PositionToChunkPos(position);
-        if (centerChunkPos == lastChunkPos) return;
+        // if (centerChunkPos == lastChunkPos) return;
         lastChunkPos = centerChunkPos;
 
         m_chunksToDraw.clear();

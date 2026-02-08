@@ -46,13 +46,12 @@ namespace Mc {
 
     struct BlockChange {
         glm::vec3 pos;
-        Block::Type type;
+        Block::Type newType;
     };
 
     struct ChunkUpdateTask {
         ChunkPos pos;
         int distanceToPlayer;
-        std::optional<BlockChange> placedBlock = std::nullopt;
 
         bool operator<(const ChunkUpdateTask &other) const {
             return distanceToPlayer > other.distanceToPlayer;
@@ -85,7 +84,7 @@ namespace Mc {
                     m_queue.increase(handle);
                 }
             } else {
-                ChunkUpdateTask newTask{pos, dist,  block};
+                ChunkUpdateTask newTask{pos, dist };
 
                 auto handle = m_queue.push(newTask);
                 m_lookup.emplace(pos, handle);
@@ -93,7 +92,7 @@ namespace Mc {
         }
 
         ChunkUpdateTask Pop() {
-            if (m_queue.empty()) return {{0, 0}, 0,std::nullopt };
+            if (m_queue.empty()) return {{0, 0}, 0 };
 
             ChunkUpdateTask task = m_queue.top();
             m_queue.pop();
