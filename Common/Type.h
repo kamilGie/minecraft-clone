@@ -56,17 +56,18 @@ namespace Mc::Block {
     struct BlockProperties {
         bool transparent = false;
         bool solid = true;
+        bool blockLight = true;
     };
 
     constexpr size_t BLOCK_COUNT = (magic_enum::enum_count<Type>());
     constexpr std::array<BlockProperties, BLOCK_COUNT> Properties = []() {
         std::array<BlockProperties, BLOCK_COUNT> props{};
 
-        auto Set = [&](Type type, bool transparent, bool solid) {
-            props[static_cast<size_t>(type)] = {transparent, solid};
+        auto Set = [&](Type type, bool transparent=false, bool solid=true, bool blockLight=true) {
+            props[static_cast<size_t>(type)] = {transparent, solid,blockLight};
         };
 
-        Set(Type::AIR, true, false);
+        Set(Type::AIR, true, false,false);
         Set(Type::WATER, true, false);
         Set(Type::GLASS, true, true);
         Set(Type::OAK_LEAVES, true, true);
@@ -80,6 +81,10 @@ namespace Mc::Block {
 
     inline bool IsSolid(const Type type) {
         return Properties[std::to_underlying(type)].solid;
+    }
+
+    inline bool IsBlockingLight(const Type type) {
+        return Properties[std::to_underlying(type)].blockLight;
     }
 
 

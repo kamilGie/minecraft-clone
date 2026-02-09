@@ -80,12 +80,36 @@ namespace Mc {
             for (auto chunkPos: m_propagateQueue) {
                 auto ctx = LocalChunkContext{m_chunksData, chunkPos};
                 m_terrainGenerator.PropagadeLightChunk(ctx);
-                propagadeLight(chunkPos);
+
+                int myNeighboursCount{0};
+                for (int dx = -1; dx <= 1; dx++) {
+                    for (int dz = -1; dz <= 1; dz++) {
+                        if (dx == 0 && dz == 0) continue;
+                        const auto nChunkPos = ChunkPos{chunkPos.x + dx, chunkPos.z + dz};
+                        if (m_neighboursPropagatedCount.contains(nChunkPos)) {
+                            m_neighboursPropagatedCount.at(nChunkPos)++;
+                            myNeighboursCount++;
+                            if (m_neighboursPropagatedCount.at(nChunkPos) == 8) {
+                                m_DoneQueue.insert(nChunkPos);
+                            }
+                        }
+                    }
+                }
+                m_neighboursPropagatedCount[chunkPos] = myNeighboursCount;
+                if (myNeighboursCount == 8) {
+                    m_DoneQueue.insert(chunkPos);
+                }
+
+            }
+            m_propagateQueue.clear();
+        }
+        if (!m_DoneQueue.empty()) {
+            for (auto chunkPos: m_DoneQueue) {
                 for (auto &listener: m_listeners) {
                     listener->OnChunkLoaded(chunkPos);
                 }
             }
-            m_propagateQueue.clear();
+            m_DoneQueue.clear();
         }
 
         if (!m_updateQueue.Empty() && m_activeThreadsCount < MAX_WORKER_THREADS) {

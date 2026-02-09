@@ -1,11 +1,13 @@
 #include "TerrainGenerator.h"
+
+#include "boost/core/data.hpp"
 #include "Common/World/World.h"
 #include "Common/Log/Log.h"
 #include "Common/Utils/Timer.h"
 #include "Common/World/LocalChunkContext.h"
 
 void Mc::TerrainGenerator::FillChunk(ChunkData &data) const {
-    Utils::Timer timer{std::format("Generate chunk ({}, {})",data.pos.x, data.pos.z) };
+    Utils::Timer timer{std::format("Generate chunk ({}, {})", data.pos.x, data.pos.z)};
 
     const int WATER_LEVEL = 62;
     const float BASE_HEIGHT = 68.0f;
@@ -130,66 +132,9 @@ void Mc::TerrainGenerator::FillChunk(ChunkData &data) const {
             }
         }
     }
-
-
-    struct LightNode {
-        int16_t x, y, z;
-        uint8_t light;
-    };
-
-    std::vector<LightNode> lightQueue;
-    lightQueue.reserve(CHUNK_VOLUME);
-
-    for (int16_t x = 0; x < CHUNK_WIDTH; ++x) {
-        for (int16_t z = 0; z < CHUNK_WIDTH; ++z) {
-            bool sunlight = true;
-            for (int y = CHUNK_HEIGHT - 1; y >= 0; --y) {
-                Block::Type type = data.GetBlockType(x, y, z);
-
-                if (Block::Properties[std::to_underlying(type)].transparent) {
-                    if (sunlight) {
-                        data.SetLight(x, y, z, 15);
-                        lightQueue.push_back(LightNode{x, static_cast<int16_t>(y), z, 15});
-                    }
-                } else {
-                    sunlight = false;
-                    break;
-                }
-            }
-        }
-    }
-
-    int queueHead = 0;
-    while (queueHead < lightQueue.size()) {
-        auto [x, y, z,currentLight] = lightQueue[queueHead++];
-
-        if (currentLight <= 1) continue;
-
-        uint8_t nextVal = currentLight - 1;
-
-        auto CheckNeighbor = [&](int nx, int ny, int nz) {
-            if (nx >= 0 && nx < CHUNK_WIDTH &&
-                nz >= 0 && nz < CHUNK_WIDTH &&
-                ny >= 0 && ny < CHUNK_HEIGHT) {
-                if (data.GetLight(nx, ny, nz) < nextVal) {
-                    if (Block::Properties[std::to_underlying(data.GetBlockType(nx, ny, nz)) ].transparent ) {
-                        data.SetLight(nx, ny, nz, nextVal);
-                        lightQueue.push_back({(int16_t) nx, (int16_t) ny, (int16_t) nz, nextVal});
-                    }
-                }
-            }
-        };
-
-        CheckNeighbor(x + 1, y, z);
-        CheckNeighbor(x - 1, y, z);
-        CheckNeighbor(x, y + 1, z);
-        CheckNeighbor(x, y - 1, z);
-        CheckNeighbor(x, y, z + 1);
-        CheckNeighbor(x, y, z - 1);
-    }
 }
 
-void Mc::TerrainGenerator::TrySpawnTree(LocalChunkContext& ctx, int x, int y, int z, std::mt19937& rng) const {
+void Mc::TerrainGenerator::TrySpawnTree(LocalChunkContext &ctx, int x, int y, int z, std::mt19937 &rng) const {
     int height = 5;
 
     for (int i = 0; i < height; ++i) {
@@ -204,7 +149,6 @@ void Mc::TerrainGenerator::TrySpawnTree(LocalChunkContext& ctx, int x, int y, in
 
         for (int lx = x - radius; lx <= x + radius; ++lx) {
             for (int lz = z - radius; lz <= z + radius; ++lz) {
-
                 if (ctx.GetBlockType(lx, ly, lz) == Block::Type::AIR) {
                     ctx.SetBlockType(lx, ly, lz, Block::Type::OAK_LEAVES);
                 }
@@ -217,8 +161,8 @@ void Mc::TerrainGenerator::TrySpawnTree(LocalChunkContext& ctx, int x, int y, in
     }
 }
 
-void Mc::TerrainGenerator::DecorateChunk(LocalChunkContext& ctx) const {
-    int chunkSeed =  hash_value(ctx.chunks[4]->pos);
+void Mc::TerrainGenerator::DecorateChunk(LocalChunkContext &ctx) const {
+    int chunkSeed = hash_value(ctx.chunks[4]->pos);
     std::mt19937 rng(chunkSeed + m_seed);
 
     int worldXBase = ctx.centerX * CHUNK_WIDTH;
@@ -231,7 +175,6 @@ void Mc::TerrainGenerator::DecorateChunk(LocalChunkContext& ctx) const {
 
     for (int cx = 0; cx < CHUNK_WIDTH; cx += GRID_SIZE) {
         for (int cz = 0; cz < CHUNK_WIDTH; cz += GRID_SIZE) {
-
             int offsetX = rng() % GRID_SIZE;
             int offsetZ = rng() % GRID_SIZE;
 
@@ -241,7 +184,8 @@ void Mc::TerrainGenerator::DecorateChunk(LocalChunkContext& ctx) const {
             int globalX = worldXBase + localX;
             int globalZ = worldZBase + localZ;
 
-            float density = noiseBase.noise((globalX + forestOffset) * forestScale, (globalZ + forestOffset) * forestScale);
+            float density = noiseBase.noise((globalX + forestOffset) * forestScale,
+                                            (globalZ + forestOffset) * forestScale);
 
             if (density < 0.2f) continue;
 
@@ -267,6 +211,59 @@ void Mc::TerrainGenerator::DecorateChunk(LocalChunkContext& ctx) const {
     }
 }
 
-void Mc::TerrainGenerator::PropagadeLightChunk(LocalChunkContext& ctx) const {
+void Mc::TerrainGenerator::PropagadeLightChunk(LocalChunkContext &ctx) const {
+    struct LightNode {
+        int x, y, z;
+        uint8_t light;
+    };
+    ChunkData *centralChunk = ctx.chunks[4];
+    auto gx = ctx.centerX * CHUNK_WIDTH;
+    auto gz = ctx.centerZ * CHUNK_WIDTH;
 
+    std::vector<LightNode> lightQueue;
+    lightQueue.reserve(CHUNK_VOLUME);
+
+    for (int16_t x = 0; x < CHUNK_WIDTH; ++x) {
+        for (int16_t z = 0; z < CHUNK_WIDTH; ++z) {
+            bool sunlight = true;
+            for (int y = CHUNK_HEIGHT - 1; y >= 0; --y) {
+                Block::Type type = centralChunk->GetBlockType(x, y, z);
+
+                if (!Block::IsBlockingLight(type)) {
+                    if (sunlight) {
+                        centralChunk->SetLight(x, y, z, 15);
+                        lightQueue.push_back(LightNode{x + gx, y, z + gz, 15});
+                    }
+                } else {
+                    sunlight = false;
+                    break;
+                }
+            }
+        }
+    }
+
+    int queueHead = 0;
+    while (queueHead < lightQueue.size()) {
+        auto [x, y, z,currentLight] = lightQueue[queueHead++];
+
+        if (currentLight <= 1) continue;
+
+        uint8_t nextVal = currentLight - 1;
+
+        auto CheckNeighbor = [&](int nx, int ny, int nz) {
+            if (ctx.GetLight(nx, ny, nz) < nextVal) {
+                if (!Block::IsBlockingLight(ctx.GetBlockType(nx, ny, nz))) {
+                    ctx.SetLight(nx, ny, nz, nextVal);
+                    lightQueue.push_back({(int16_t) nx, (int16_t) ny, (int16_t) nz, nextVal});
+                }
+            }
+        };
+
+        CheckNeighbor(x + 1, y, z);
+        CheckNeighbor(x - 1, y, z);
+        CheckNeighbor(x, y + 1, z);
+        CheckNeighbor(x, y - 1, z);
+        CheckNeighbor(x, y, z + 1);
+        CheckNeighbor(x, y, z - 1);
+    }
 }
