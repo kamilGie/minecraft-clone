@@ -37,6 +37,8 @@ namespace Mc {
         ChunkMeshResult result;
         result.pos = data.center.pos;
         result.updatedLight = data.center.light;
+        result.vertices.reserve(262144);
+        result.indices.reserve(262144);
 
         assert(std::ranges::any_of(result.updatedLight, [](uint8_t l){ return l>0;}));
         int offset = 0;
@@ -48,18 +50,17 @@ namespace Mc {
 
                     for (const auto &face: Block::BlockFaces) {
                         const glm::ivec3 dirVec = directionVector(face.faceDirection);
-                        if (Block::Properties[std::to_underlying(getBlockFast(dirVec.x + x, dirVec.y + y, dirVec.z + z))].transparent) {
+                        if (Block::IsTransparent( getBlockFast(dirVec.x + x, dirVec.y + y, dirVec.z + z))){
                             glm::vec3 blockPosition{
                                 x + data.center.pos.x * CHUNK_WIDTH, y, z + data.center.pos.z * CHUNK_WIDTH
                             };
-                            const auto textureAtlasUv = Block::BlockMeshFaces.at(blockType)[static_cast<int>(face.
-                                faceDirection)];
+                            const auto [u,v] = Block::GetBlockMeshFace(blockType, face.faceDirection);
                             for (auto vertex: face.vertices) {
                                 result.vertices.emplace_back(vertex.position.x + blockPosition.x);
                                 result.vertices.emplace_back(vertex.position.y + blockPosition.y);
                                 result.vertices.emplace_back(vertex.position.z + blockPosition.z);
-                                result.vertices.emplace_back((textureAtlasUv.first + vertex.uv[0]) * 16 / 512);
-                                result.vertices.emplace_back((textureAtlasUv.second + vertex.uv[1]) * 16 / 256);
+                                result.vertices.emplace_back((u + vertex.uv[0]) * 16 / 512);
+                                result.vertices.emplace_back((v + vertex.uv[1]) * 16 / 256);
                                 result.vertices.emplace_back(getLightFast(x + dirVec.x, y + dirVec.y, z + dirVec.z));
                             }
                             for (auto idx: Block::Face::indices) {

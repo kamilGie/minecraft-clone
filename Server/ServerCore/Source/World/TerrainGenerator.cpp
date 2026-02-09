@@ -216,7 +216,7 @@ void Mc::TerrainGenerator::PropagadeLightChunk(LocalChunkContext &ctx) const {
     Utils::Timer timer("Propagate Light");
     struct LightNode {
         int x, y, z;
-        uint8_t light;
+        int8_t light;
     };
     ChunkData *centralChunk = ctx.chunks[4];
     auto gx = ctx.centerX * CHUNK_WIDTH;
@@ -225,10 +225,10 @@ void Mc::TerrainGenerator::PropagadeLightChunk(LocalChunkContext &ctx) const {
     std::vector<LightNode> lightQueue;
     lightQueue.reserve(CHUNK_VOLUME);
 
-auto InjectSideLight = [&](int localX, int localZ) {
+    auto InjectSideLight = [&](int localX, int localZ) {
         if (ctx.GetLight(localX+gx,CHUNK_WIDTH-1, localZ+gz) == 0) {
             for (int y = CHUNK_HEIGHT - 1; y >= 0; --y) {
-                if (Block::IsBlockingLight(ctx.GetBlockType(localX+gx, y, localZ+gz))) {
+                if (ctx.GetBlockType(localX+gx, y, localZ+gz) == Block::Type::AIR) {
                     break;
                 }
                 ctx.SetLight(localX+gx, y, localZ+gz,15);
@@ -249,7 +249,7 @@ auto InjectSideLight = [&](int localX, int localZ) {
             for (int y = CHUNK_HEIGHT - 1; y >= 0; --y) {
                 Block::Type type = centralChunk->GetBlockType(x, y, z);
 
-                if (!Block::IsBlockingLight(type)) {
+                if (Block::IsTransparent(type)) {
                     if (sunlight) {
                         centralChunk->SetLight(x, y, z, 15);
                         lightQueue.push_back(LightNode{x + gx, y, z + gz, 15});
@@ -268,11 +268,11 @@ auto InjectSideLight = [&](int localX, int localZ) {
 
         if (currentLight <= 1) continue;
 
-        uint8_t nextVal = currentLight - 1;
+        int8_t nextVal = currentLight - 1;
 
         auto CheckNeighbor = [&](int nx, int ny, int nz) {
             if (ctx.GetLight(nx, ny, nz) < nextVal) {
-                if (!Block::IsBlockingLight(ctx.GetBlockType(nx, ny, nz))) {
+                if (Block::IsTransparent(ctx.GetBlockType(nx, ny, nz))) {
                     ctx.SetLight(nx, ny, nz, nextVal);
                     lightQueue.push_back({(int16_t) nx, (int16_t) ny, (int16_t) nz, nextVal});
                 }

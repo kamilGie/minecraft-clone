@@ -24,6 +24,7 @@ namespace Mc {
         InitAudioDevice();
 
         auto serverSpec = std::make_unique<Server::LocalServerSpecification>();
+        serverSpec->seed=2;
         m_networkChannel = serverSpec->CreateClientChannel();
         m_world.AddListener<NetworkClientWorldListener>(m_networkChannel.get());
         m_serverThread = std::jthread([spec = std::move(serverSpec)](std::stop_token st) mutable {

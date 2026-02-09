@@ -1,7 +1,5 @@
 #pragma once
 #include <array>
-#include <unordered_map>
-#include <unordered_set>
 
 #include <utility>
 #include <glm/vec3.hpp>
@@ -26,7 +24,7 @@ namespace Mc::Block {
         WATER,
     };
 
-    enum class FaceDirection {
+    enum class FaceDirection :uint8_t {
         FRONT,
         BACK,
         LEFT,
@@ -35,57 +33,95 @@ namespace Mc::Block {
         BOTTOM,
     };
 
-    using FaceUVs = std::array<std::pair<int, int>, 6>;
-    inline const std::unordered_map<Type, FaceUVs> BlockMeshFaces = {
-        // --- BLOKI NATURALNE ---
-        {Type::GRASS, {{{3, 15}, {3, 15}, {3, 15}, {3, 15}, {2, 15}, {18, 14}}}},
-        {Type::DIRT, {{{18, 14}, {18, 14}, {18, 14}, {18, 14}, {18, 14}, {18, 14}}}},
-        {Type::STONE, {{{19, 15}, {19, 15}, {19, 15}, {19, 15}, {19, 15}, {19, 15}}}},
-        {Type::SAND, {{{5, 14}, {5, 14}, {5, 14}, {5, 14}, {5, 14}, {5, 14}}}},
-        {Type::DIAMOND_ORE, {{{3, 11}, {3, 11}, {3, 11}, {3, 11}, {3, 11}, {3, 11}}}},
-        {Type::OAK_LOG, {{{3, 12}, {3, 12}, {3, 12}, {3, 12}, {4, 12}, {4, 12}}}},
-        {Type::OAK_LEAVES, {{{7, 10}, {7, 10}, {7, 10}, {7, 10}, {8, 10}, {8, 10}}}},
-        {Type::GLASS, {{{24, 11}, {24, 11}, {24, 11}, {24, 11}, {24, 11}, {24, 11}}}},
-        {Type::PINK_WOOL, {{{16, 5}, {16, 5}, {16, 5}, {16, 5}, {16, 5}, {16, 5}}}},
-        {Type::SNOW, {{{1, 15}, {1, 15}, {1, 15}, {1, 15}, {12, 10}, {18, 14}}}},
-        {Type::BEDROCK, {{{0, 14}, {0, 14}, {0, 14}, {0, 14}, {0, 14}, {0, 14}}}}, // to fix
-        {Type::WATER, {{{13, 4}, {13, 4}, {13, 4}, {13, 4}, {13, 4}, {13, 4}}}}, // to fix
-
-    };
-
-    struct BlockProperties {
-        bool transparent = false;
-        bool solid = true;
-        bool blockLight = true;
-    };
-
+    using UV = std::pair<uint8_t, uint8_t>;
+    using FaceUVs = std::array<UV, 6>;
     constexpr size_t BLOCK_COUNT = (magic_enum::enum_count<Type>());
-    constexpr std::array<BlockProperties, BLOCK_COUNT> Properties = []() {
-        std::array<BlockProperties, BLOCK_COUNT> props{};
 
-        auto Set = [&](Type type, bool transparent=false, bool solid=true, bool blockLight=true) {
-            props[static_cast<size_t>(type)] = {transparent, solid,blockLight};
+    constexpr std::array<FaceUVs, BLOCK_COUNT> BlockMeshFaces = [] {
+        std::array<FaceUVs, BLOCK_COUNT> faceUVs{};
+
+        struct Setter {
+            std::array<FaceUVs, BLOCK_COUNT> &target;
+
+            constexpr void operator()(const Type type, UV all) const {
+                target[std::to_underlying(type)] = {all, all, all, all, all, all};
+            }
+
+            constexpr void operator()(const Type type, const UV top, const UV bottom, const UV sides) const {
+                target[std::to_underlying(type)] = {sides, sides, sides, sides, top, bottom};
+            }
         };
 
-        Set(Type::AIR, true, false,false);
-        Set(Type::WATER, true, false);
-        Set(Type::GLASS, true, true,false);
-        Set(Type::OAK_LEAVES, true, true);
+        Setter Set{faceUVs};
+
+        Set(Type::GRASS, {2, 15}, {18, 14}, {3, 15});
+        Set(Type::SNOW, {12, 10}, {18, 14}, {1, 15});
+        Set(Type::OAK_LOG, {4, 12}, {4, 12}, {3, 12});
+        Set(Type::OAK_LEAVES, {8, 10}, {8, 10}, {7, 10});
+
+        Set(Type::DIRT, {18, 14});
+        Set(Type::STONE, {19, 15});
+        Set(Type::SAND, {5, 14});
+        Set(Type::DIAMOND_ORE, {3, 11});
+        Set(Type::GLASS, {24, 11});
+        Set(Type::PINK_WOOL, {16, 5});
+        Set(Type::BEDROCK, {0, 14});
+        Set(Type::WATER, {13, 4});
+
+        return faceUVs;
+    }();
+
+    inline FaceUVs GetBlockMeshFaces(const Type type) {
+        return BlockMeshFaces[std::to_underlying(type)];
+    }
+
+    inline UV GetBlockMeshFace(const Type type, const FaceDirection faceDirection) {
+        return GetBlockMeshFaces(type)[std::to_underlying(faceDirection)];
+    }
+
+    namespace BlockFlags {
+        constexpr uint8_t NONE = 0;
+        constexpr uint8_t MESH_TRANSPARENT = 1 << 0;
+    }
+
+    constexpr std::array<uint8_t, BLOCK_COUNT> Properties = [] {
+        std::array<uint8_t, BLOCK_COUNT> props{};
+
+        auto Set = [&](const Type type, auto... flags) {
+            props[std::to_underlying(type)] = (flags | ... | 0);
+        };
+
+        Set(Type::AIR, BlockFlags::MESH_TRANSPARENT);
+        Set(Type::WATER, BlockFlags::MESH_TRANSPARENT);
+        Set(Type::GLASS, BlockFlags::MESH_TRANSPARENT);
+        Set(Type::OAK_LEAVES, BlockFlags::MESH_TRANSPARENT);
 
         return props;
     }();
 
     inline bool IsTransparent(const Type type) {
-        return Properties[std::to_underlying(type)].transparent;
+        return Properties[std::to_underlying(type)] & BlockFlags::MESH_TRANSPARENT;
     }
 
-    inline bool IsSolid(const Type type) {
-        return Properties[std::to_underlying(type)].solid;
-    }
+    // constexpr std::array<uint8_t, BLOCK_COUNT> LightDamping = [] {
+    //     std::array<uint8_t, BLOCK_COUNT> damping{};
+    //     damping.fill(15);
+    //
+    //     auto Set = [&](Type type, uint8_t val) {
+    //         damping[std::to_underlying(type)] = val;
+    //     };
+    //
+    //     Set(Type::AIR,   1);
+    //     Set(Type::GLASS, 1);
+    //     Set(Type::WATER, 3);
+    //     Set(Type::OAK_LEAVES, 3);
+    //
+    //     return damping;
+    // }();
 
-    inline bool IsBlockingLight(const Type type) {
-        return Properties[std::to_underlying(type)].blockLight;
-    }
+    // inline uint8_t GetLightDamping(Type type) {
+    //     return LightDamping[std::to_underlying(type)];
+    // }
 
 
     struct Face {
@@ -117,6 +153,4 @@ namespace Mc::Block {
         Face({1, 1, 1}, {0, 1, 1}, {0, 1, 0}, {1, 1, 0}, FaceDirection::TOP),
         Face({1, 0, 0}, {0, 0, 0}, {0, 0, 1}, {1, 0, 1}, FaceDirection::BOTTOM)
     };
-
-
 }
