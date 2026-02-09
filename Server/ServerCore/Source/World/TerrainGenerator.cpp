@@ -7,7 +7,7 @@
 #include "Common/World/LocalChunkContext.h"
 
 void Mc::TerrainGenerator::FillChunk(ChunkData &data) const {
-    Utils::Timer timer{std::format("Generate chunk ({}, {})", data.pos.x, data.pos.z)};
+    Utils::Timer timer{std::format("Fill Chunk ({}, {})", data.pos.x, data.pos.z)};
 
     const int WATER_LEVEL = 62;
     const float BASE_HEIGHT = 68.0f;
@@ -162,6 +162,7 @@ void Mc::TerrainGenerator::TrySpawnTree(LocalChunkContext &ctx, int x, int y, in
 }
 
 void Mc::TerrainGenerator::DecorateChunk(LocalChunkContext &ctx) const {
+    Mc::Utils::Timer timer("Decorate Chunk");
     int chunkSeed = hash_value(ctx.chunks[4]->pos);
     std::mt19937 rng(chunkSeed + m_seed);
 
@@ -212,6 +213,7 @@ void Mc::TerrainGenerator::DecorateChunk(LocalChunkContext &ctx) const {
 }
 
 void Mc::TerrainGenerator::PropagadeLightChunk(LocalChunkContext &ctx) const {
+    Utils::Timer timer("Propagate Light");
     struct LightNode {
         int x, y, z;
         uint8_t light;
@@ -222,6 +224,24 @@ void Mc::TerrainGenerator::PropagadeLightChunk(LocalChunkContext &ctx) const {
 
     std::vector<LightNode> lightQueue;
     lightQueue.reserve(CHUNK_VOLUME);
+
+auto InjectSideLight = [&](int localX, int localZ) {
+        if (ctx.GetLight(localX+gx,CHUNK_WIDTH-1, localZ+gz) == 0) {
+            for (int y = CHUNK_HEIGHT - 1; y >= 0; --y) {
+                if (Block::IsBlockingLight(ctx.GetBlockType(localX+gx, y, localZ+gz))) {
+                    break;
+                }
+                ctx.SetLight(localX+gx, y, localZ+gz,15);
+            }
+        }
+    };
+
+    for (int i = 0; i < CHUNK_WIDTH; ++i) {
+        InjectSideLight(-1, i);
+        InjectSideLight(CHUNK_WIDTH , i);
+        InjectSideLight(i, -1);
+        InjectSideLight(i, CHUNK_WIDTH);
+    }
 
     for (int16_t x = 0; x < CHUNK_WIDTH; ++x) {
         for (int16_t z = 0; z < CHUNK_WIDTH; ++z) {

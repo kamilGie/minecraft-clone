@@ -69,7 +69,7 @@ namespace Mc::Block {
 
         Set(Type::AIR, true, false,false);
         Set(Type::WATER, true, false);
-        Set(Type::GLASS, true, true);
+        Set(Type::GLASS, true, true,false);
         Set(Type::OAK_LEAVES, true, true);
 
         return props;

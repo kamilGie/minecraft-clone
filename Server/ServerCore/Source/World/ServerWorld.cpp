@@ -103,6 +103,7 @@ namespace Mc {
             }
             m_propagateQueue.clear();
         }
+
         if (!m_DoneQueue.empty()) {
             for (auto chunkPos: m_DoneQueue) {
                 for (auto &listener: m_listeners) {
