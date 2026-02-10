@@ -36,8 +36,8 @@ if (NOT glad_POPULATED)
 
     add_subdirectory("${glad_SOURCE_DIR}/cmake" glad_cmake)
     glad_add_library(glad REPRODUCIBLE EXCLUDE_FROM_ALL LOADER API gl:core=4.6)
+    set_target_properties(glad PROPERTIES FOLDER "Dependencies")
 endif ()
-set_target_properties(glad PROPERTIES FOLDER "Dependencies")
 
 # GLM
 find_package(glm 1.0.1 QUIET)
@@ -52,8 +52,8 @@ if (NOT glm_FOUND)
         set(FETCHCONTENT_QUIET NO)
         FetchContent_MakeAvailable(glm)
     endif ()
+    set_target_properties(glm PROPERTIES FOLDER "Dependencies")
 endif ()
-set_target_properties(glm PROPERTIES FOLDER "Dependencies")
 
 
 # ImGui
@@ -84,8 +84,8 @@ if (NOT imgui_FOUND)
 
     target_link_libraries(imgui PUBLIC glfw glad)
     target_compile_definitions(imgui PUBLIC IMGUI_IMPL_OPENGL_LOADER_GLAD)
+    set_target_properties(imgui PROPERTIES FOLDER "Dependencies")
 endif ()
-set_target_properties(imgui PROPERTIES FOLDER "Dependencies")
 
 
 # spdlog
@@ -101,9 +101,8 @@ if (NOT spdlog_FOUND)
         set(FETCHCONTENT_QUIET NO)
         FetchContent_MakeAvailable(spdlog)
     endif ()
+    set_target_properties(spdlog PROPERTIES FOLDER "Dependencies")
 endif ()
-
-set_target_properties(spdlog PROPERTIES FOLDER "Dependencies")
 
 # boost
 find_package(Boost 1.84.0 QUIET CONFIG)

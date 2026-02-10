@@ -8,6 +8,7 @@
 #include "Common/World/World.h"
 #include "World/NetworkWorldListener.h"
 #include <enet.h>
+#include <thread>
 
 namespace {
     constexpr int TPS = 20;

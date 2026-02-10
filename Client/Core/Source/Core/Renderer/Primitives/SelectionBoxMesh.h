@@ -1,7 +1,7 @@
 #pragma once
 #include <memory>
 #include <vector>
-#include "Core/Renderer/indexBuffer.h"
+#include "Core/Renderer/IndexBuffer.h"
 #include "Core/Renderer/VertexArray.h"
 #include "Core/Renderer/VertexBufferLayout.h"
 

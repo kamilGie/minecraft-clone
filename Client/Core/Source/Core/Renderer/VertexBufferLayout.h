@@ -1,4 +1,5 @@
 #pragma once
+#include <cassert>
 #include <vector>
 #include <glad/gl.h>
 
@@ -17,7 +18,7 @@ public:
 
     template<typename>
     void Push(unsigned int) {
-        static_assert(false);
+        assert(false);
     }
 
     template<>

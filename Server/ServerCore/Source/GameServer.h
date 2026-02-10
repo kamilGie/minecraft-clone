@@ -1,6 +1,7 @@
 #pragma once
 #include <boost/asio/thread_pool.hpp>
 #include <boost/unordered/unordered_flat_set.hpp>
+#include <stop_token>
 
 #include "enet.h"
 #include "Common/Network/NetworkChannel.h"

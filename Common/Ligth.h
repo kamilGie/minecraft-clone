@@ -36,7 +36,7 @@ namespace Mc {
             }
             if (max_light >= 1) {
                 ctx.SetLight(x, y, z, max_light - 1);
-                lightQueue.emplace(x, y, z);
+                lightQueue.emplace(LightNode{x, y, z});
             }
             LOG_TRACE("block change: {0} newLightAtPlace {1}", blockChange.newType, max_light-1);
         } else {
@@ -48,7 +48,7 @@ namespace Mc {
             uint8_t startLight = ctx.GetLight(x, y, z);
 
             std::queue<LightRemovalNode> blackQueue;
-            blackQueue.emplace(x, y, z, startLight);
+            blackQueue.emplace(LightRemovalNode{x, y, z, startLight});
 
             auto [startX, startY, startZ, _] = blackQueue.front();
             ChunkPos originChunkPos = {startX >> 4, startZ >> 4};
@@ -79,9 +79,9 @@ namespace Mc {
                         uint8_t neighborLight = nChunk->GetLight(nlx, ny, nlz);
 
                         if (neighborLight != 0 && neighborLight < currentVal) {
-                            blackQueue.emplace(nx, ny, nz, neighborLight);
+                            blackQueue.emplace(LightRemovalNode{ nx, ny, nz, neighborLight});
                         } else if (neighborLight >= currentVal) {
-                            lightQueue.emplace(nx, ny, nz);
+                            lightQueue.emplace(LightNode{nx, ny, nz});
                         }
                     }
                 }
@@ -108,7 +108,7 @@ namespace Mc {
                 if (uint8_t neighborLight = ctx.GetLight(nx, ny, nz); neighborLight < currentLight - 1) {
                     if (!Block::IsTransparent(ctx.GetBlockType(nx, ny, nz))){
                         ctx.SetLight(nx, ny, nz, currentLight - 1);
-                        lightQueue.emplace(nx, ny, nz);
+                        lightQueue.emplace( LightNode{nx, ny, nz});
                     }
                 }
             }

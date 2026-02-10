@@ -28,7 +28,7 @@ add_library(Common STATIC
 
 target_sources(Common PRIVATE ${SOURCES})
 
-target_link_libraries(Common PUBLIC glm)
+target_link_libraries(Common PUBLIC glm::glm)
 target_link_libraries(Common PUBLIC spdlog::spdlog)
 target_link_libraries(Common PUBLIC enet::enet_static)
 if(WIN32)

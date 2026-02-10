@@ -15,13 +15,13 @@
 
 #include "Core/Renderer/Primitives/SelectionBoxMesh.h"
 #include "glm/vec3.hpp"
-
-class ChunkVertexArray;
+#include "Core/Renderer/ChunkVertexArray.h"
 
 namespace Mc {
     class GameLayer : public Core::Layer {
     public:
         GameLayer();
+        ~GameLayer()=default;
 
         void OnUpdate(float deltaTime) override;
 

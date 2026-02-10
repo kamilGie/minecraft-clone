@@ -1,4 +1,6 @@
 #pragma once
+#include <boost/container_hash/hash.hpp>
+#include "Common/Type.h"
 
 namespace Mc {
     constexpr int CHUNK_WIDTH = 16;

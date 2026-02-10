@@ -3,6 +3,7 @@
 #include "ServerSpecification.h"
 #include "StartServer.h"
 #include "Common/Log/Log.h"
+#include <thread>
 
 int main() {
     Log::Init();

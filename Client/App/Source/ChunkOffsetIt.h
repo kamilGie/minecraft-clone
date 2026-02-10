@@ -1,9 +1,8 @@
 #pragma once
 #include <vector>
+#include "Common/World/ChunkData.h"
 
 namespace Mc {
-    struct ChunkPos;
-
     class ChunkOffsetIt {
     public:
         explicit ChunkOffsetIt(int renderDistance);
