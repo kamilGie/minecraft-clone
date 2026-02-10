@@ -11,6 +11,7 @@
 #include "Common/Network/NetworkChannel.h"
 #include "Common/Network/NetworkTypes.h"
 #include "Core/InputEvents.h"
+#include <enet.h>
 
 #include "Core/Renderer/Primitives/SelectionBoxMesh.h"
 #include "glm/vec3.hpp"
@@ -62,5 +63,10 @@ namespace Mc {
         Shader shaderOutline;
         Player m_player;
         Texture texture{RESOURCES_PATH "textureAtlas.png"};
+
+        ENetHost *m_host;
+        ENetAddress m_address;
+        ENetEvent m_event;
+        ENetPeer* peer;
     };
 }

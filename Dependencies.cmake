@@ -121,3 +121,19 @@ if (NOT Boost_FOUND)
         FetchContent_MakeAvailable(Boost)
     endif ()
 endif ()
+
+# spdlog
+find_package(enet 2.6.5 QUIET)
+if (NOT enet_FOUND)
+    FetchContent_Declare(
+            enet
+            DOWNLOAD_EXTRACT_TIMESTAMP OFF
+            URL https://github.com/zpl-c/enet/archive/refs/tags/v2.6.5.zip
+    )
+    FetchContent_GetProperties(enet)
+    if (NOT enet_POPULATED)
+        set(FETCHCONTENT_QUIET NO)
+        FetchContent_MakeAvailable(enet)
+    endif ()
+endif ()
+

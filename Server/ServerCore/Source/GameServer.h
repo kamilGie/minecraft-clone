@@ -2,6 +2,7 @@
 #include <boost/asio/thread_pool.hpp>
 #include <boost/unordered/unordered_flat_set.hpp>
 
+#include "enet.h"
 #include "Common/Network/NetworkChannel.h"
 #include "ServerSpecification.h"
 #include "Common/World/World.h"
@@ -22,10 +23,13 @@ namespace Mc::Server {
         RemotePlayer m_remotePlayers;
 
     private:
+
         std::unique_ptr<Network::NetworkChannel> m_networkChannel;
         std::unique_ptr<ServerSpecification> m_spec;
         std::stop_token m_st;
         ServerWorld m_world;
 
+        ENetAddress m_address{};
+        ENetHost* m_host;
     };
 }
