@@ -22,18 +22,19 @@
 namespace Mc {
     GameLayer::GameLayer() {
         InitAudioDevice();
-        if (enet_initialize()) {
-            LOG_ERROR("Failed to initialize");
-            exit(EXIT_FAILURE);
+        if (false)
+        {
+            auto serverSpec = std::make_unique<Server::RemoteSpecification>();
+            serverSpec->seed = 2;
+            m_networkChannel = serverSpec->CreateServerChannel();
+            m_world.AddListener<NetworkClientWorldListener>(m_networkChannel.get());
+            m_serverThread = std::jthread([spec = std::move(serverSpec)](std::stop_token st) mutable {
+                StartServer(std::move(spec), st);
+            });
         }
-
-        auto serverSpec = std::make_unique<Server::LocalServerSpecification>();
-        serverSpec->seed = 2;
-        m_networkChannel = serverSpec->CreateClientChannel();
-        m_world.AddListener<NetworkClientWorldListener>(m_networkChannel.get());
-        m_serverThread = std::jthread([spec = std::move(serverSpec)](std::stop_token st) mutable {
-            StartServer(std::move(spec), st);
-        });
+        else {
+            m_networkChannel = std::make_unique<Network::RemoteClientNetworkChannel>();
+        }
 
         shaderOutline.loadShaderProgramFromFile(SHADERS_PATH "outline.vert", SHADERS_PATH"outline.frag");
 
@@ -44,37 +45,6 @@ namespace Mc {
         shader.Bind();
         texture.Bind();
         shader.SetUniformLocationi("u_texture", 0);
-        m_host = enet_host_create(NULL, 1, 2, 0, 0);
-        if (!m_host) {
-            LOG_ERROR("Nie udało się zainicjować hosta klienta");
-            return;
-        }
-
-        enet_address_set_host(&m_address, "127.0.0.1");
-        m_address.port = 6767;
-
-        ENetPeer *peer = enet_host_connect(m_host, &m_address, 2, 0);
-        if (peer == nullptr) {
-            LOG_ERROR("Brak wolnych slotów na połączenie");
-            return;
-        }
-
-        LOG_INFO("Czekam na serwer...");
-
-        bool connected = false;
-        while (!connected) {
-            if (enet_host_service(m_host, &m_event, 500) > 0) {
-                if (m_event.type == ENET_EVENT_TYPE_CONNECT) {
-                    LOG_INFO("Sukces! Połączono z serwerem.");
-                    connected = true;
-                } else if (m_event.type == ENET_EVENT_TYPE_DISCONNECT) {
-                    LOG_ERROR("Serwer odrzucił połączenie. Próbuję ponowić...");
-                    peer = enet_host_connect(m_host, &m_address, 2, 0);
-                }
-            } else {
-                LOG_INFO("Wciąż czekam...");
-            }
-        }
     }
 
     void GameLayer::OnUpdate(float deltaTime) {
@@ -93,6 +63,7 @@ namespace Mc {
         m_networkChannel->SendPacket(Network::Player{m_player.position()});
 
         m_world.Update(deltaTime, m_player.position());
+
     }
 
     bool GameLayer::OnMouseScrolledEvent(const Core::MouseScrolledEvent &e) {

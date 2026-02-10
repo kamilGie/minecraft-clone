@@ -18,13 +18,13 @@ set(SOURCES
         Ligth.h
         World/World.cpp
         World/WorldListener.h
-)
-
-add_library(Common STATIC
         World/ChunkData.h
         Utils/Timer.h
         World/LocalChunkContext.h
 )
+
+add_library(Common STATIC
+        World/ChunkData.cpp)
 
 target_sources(Common PRIVATE ${SOURCES})
 

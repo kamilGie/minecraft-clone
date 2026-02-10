@@ -31,7 +31,7 @@ namespace Mc::Server {
     struct RemoteSpecification : ServerSpecification {
         std::unique_ptr<Network::NetworkChannel> CreateServerChannel() override {
             LOG_ERROR("remote not implemented yet");
-            return std::make_unique<Network::RemoteNetworkChannel>();
+            return std::make_unique<Network::RemoteServerNetworkChannel>();
         };
     };
 }

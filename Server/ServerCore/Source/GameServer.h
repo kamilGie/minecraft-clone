@@ -14,6 +14,7 @@ namespace Mc::Server {
         glm::vec3 position{-9999};
         using ChunkSet = boost::unordered_flat_set<ChunkPos>;
         ChunkSet m_chunkGenerated;
+        ENetPeer* m_peer;
     };
 
     class GameServer {
@@ -29,8 +30,5 @@ namespace Mc::Server {
         std::unique_ptr<ServerSpecification> m_spec;
         std::stop_token m_st;
         ServerWorld m_world;
-
-        ENetAddress m_address{};
-        ENetHost* m_host;
     };
 }

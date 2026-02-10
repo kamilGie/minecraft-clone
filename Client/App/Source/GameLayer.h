@@ -56,17 +56,12 @@ namespace Mc {
 
         boost::unordered_flat_map<ChunkPos, std::unique_ptr<ChunkVertexArray> > m_chunksVao;
 
-        ViewFrustum m_viewFrustum;
+        ViewFrustum m_viewFrustum{};
         Core::SelectionBoxMesh m_selectionBox;
         ClientWorld m_world;
         Shader shader;
         Shader shaderOutline;
         Player m_player;
         Texture texture{RESOURCES_PATH "textureAtlas.png"};
-
-        ENetHost *m_host;
-        ENetAddress m_address;
-        ENetEvent m_event;
-        ENetPeer* peer;
     };
 }
