@@ -37,6 +37,38 @@
         "ENABLE_LOGGING": "OFF",
         "ENABLE_IMGUI": "OFF"
       }
+    },
+    {
+      "name": "base-macos",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "installDir": "${sourceDir}/install/${presetName}",
+      "cacheVariables": {
+        "CMAKE_OSX_DEPLOYMENT_TARGET": "14.0"
+      }
+    },
+    {
+      "name": "macos-debug",
+      "displayName": "macOS Debug",
+      "description": "Debug build with Ninja",
+      "inherits": "base-macos",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "ENABLE_LOGGING": "ON",
+        "ENABLE_IMGUI": "ON"
+      }
+    },
+    {
+      "name": "macos-release",
+      "displayName": "macOS Release",
+      "description": "Release build with Ninja",
+      "inherits": "base-macos",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "ENABLE_LOGGING": "OFF",
+        "ENABLE_IMGUI": "OFF"
+      }
     }
   ]
 }
