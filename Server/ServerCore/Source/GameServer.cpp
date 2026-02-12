@@ -30,7 +30,7 @@ namespace Mc::Server {
         auto nextTickTime = std::chrono::steady_clock::now();
         std::vector<Network::IncomingPacket> packets;
         while (!m_st.stop_requested()) {
-            m_world.update();
+            // m_world.updateMap();
 
 
             m_networkChannel->ReceivePackets(packets);

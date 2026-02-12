@@ -112,7 +112,6 @@ namespace Mc::Network {
         if (auto chunkData = std::get_if<ChunkData>(&packet)) {
             ENetPacket *packet = enet_packet_create(chunkData, sizeof(*chunkData), ENET_PACKET_FLAG_RELIABLE);
             enet_peer_send(&m_host->peers[targetId], std::to_underlying(ChannelType::HEAVY_RELIABLE), packet);
-            enet_host_flush(m_host);
         } else if (auto blockChange = std::get_if<BlockChange>(&packet)) {
             ENetPacket *packet = enet_packet_create(blockChange, sizeof(*blockChange), ENET_PACKET_FLAG_RELIABLE);
             for (size_t i = 0; i < m_host->peerCount; i++) {
@@ -121,6 +120,7 @@ namespace Mc::Network {
                     enet_peer_send(cuuPeer, std::to_underlying(ChannelType::LIGHT_RELIABLE), packet);
                     enet_host_flush(m_host);
                 }
+
             }
         }
     }

@@ -18,9 +18,15 @@ namespace {
 
 namespace Mc {
     Server::ServerWorld::ServerWorld(int seed) : m_terrainGenerator(seed) {
+        updateThread = std::jthread([&] {
+            while (true) {
+                updateMap();
+                std::this_thread::sleep_for(std::chrono::milliseconds(50));
+            }
+        });
     }
 
-    void Server::ServerWorld::update() {
+    void Server::ServerWorld::updateMap() {
         if (!m_generatedChunks.Empty()) {
             auto chunks = m_generatedChunks.PopAll();
             for (auto &chunk: chunks) {

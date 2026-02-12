@@ -1,5 +1,6 @@
 #pragma once
 #include <boost/asio/thread_pool.hpp>
+#include <__thread/jthread.h>
 
 #include "TerrainGenerator.h"
 #include "Common/Utils/AsyncQueue.h"
@@ -17,7 +18,7 @@ namespace Mc::Server {
         public:
         ServerWorld(int seed);
 
-        void update();
+        void updateMap();
 
         void PlayerChunkStreaming(RemotePlayer &remotePlayer);
 
@@ -39,5 +40,6 @@ namespace Mc::Server {
         boost::asio::thread_pool m_backgroundPool{4};
         std::atomic<int> m_activeThreadsCount{0};
         const int MAX_WORKER_THREADS = 4;
+        std::jthread updateThread;
     };
 }
