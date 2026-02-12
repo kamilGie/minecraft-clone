@@ -30,7 +30,7 @@ namespace Mc::Server {
         auto nextTickTime = std::chrono::steady_clock::now();
         std::vector<Network::IncomingPacket> packets;
         while (!m_st.stop_requested()) {
-            // m_world.updateMap();
+            // m_world.GenerateChunks();
 
 
             m_networkChannel->ReceivePackets(packets);
@@ -38,7 +38,6 @@ namespace Mc::Server {
                 if (std::get_if<Network::Player>(&packet.packet)) {
                     const auto newPos = std::get<Network::Player>(packet.packet).position;
                     m_remotePlayers[packet.targetId]->position = newPos;
-                    m_world.PlayerChunkStreaming(*m_remotePlayers[packet.targetId]);
                 } else if (auto blockChange = std::get_if<BlockChange>(&packet.packet)) {
                     m_world.SetBlockType(blockChange->pos, blockChange->newType);
                 }else if (auto event = std::get_if<Network::NetworkEvents>(&packet.packet)) {
@@ -52,6 +51,7 @@ namespace Mc::Server {
 
                 }
             }
+            m_world.Update(m_remotePlayers);
 
 
 
