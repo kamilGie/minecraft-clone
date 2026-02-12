@@ -99,16 +99,12 @@ namespace Mc {
                 if (myNeighboursCount == 8) {
                     m_DoneQueue.insert(chunkPos);
                 }
-
             }
             m_propagateQueue.clear();
         }
 
         if (!m_DoneQueue.empty()) {
             for (auto chunkPos: m_DoneQueue) {
-                for (auto &listener: m_listeners) {
-                    listener->OnChunkLoaded(chunkPos);
-                }
                 m_completedChunks.insert(chunkPos);
             }
             m_DoneQueue.clear();
@@ -128,7 +124,8 @@ namespace Mc {
         }
     }
 
-    void Server::ServerWorld::PlayerChunkStreaming(const ChunkPos chunkPos, RemotePlayer &remotePlayer) {
+    void Server::ServerWorld::PlayerChunkStreaming(RemotePlayer &remotePlayer) {
+        auto chunkPos = PositionToChunkPos(remotePlayer.position);
         for (int i = -16; i < 16; i++) {
             for (int j = -16; j < 16; j++) {
                 std::shared_ptr<ChunkData> chunk;
@@ -136,8 +133,10 @@ namespace Mc {
                 if (!m_pendingChunkData.contains(nChunkPos)) {
                     m_pendingChunkData.insert(nChunkPos);
                     m_updateQueue.Push(nChunkPos, distanceFromOriginChunkPis(nChunkPos, chunkPos));
-                }else if (!remotePlayer.m_chunkGenerated.contains(nChunkPos) && m_completedChunks.contains(nChunkPos)) {
-                    m_DoneQueue.insert(nChunkPos);
+                } else if (!remotePlayer.chunksLoaded.contains(nChunkPos) && m_completedChunks.contains(nChunkPos)) {
+                    for (auto &listener: m_listeners) {
+                        listener->OnChunkLoaded(nChunkPos, remotePlayer.playerId);
+                    }
                 }
             }
         }

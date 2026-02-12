@@ -69,7 +69,7 @@ namespace Mc {
             if (auto chunkData = std::get_if<ChunkData>(&packet.packet)) {
                 m_world.chunksData()[chunkData->pos] = std::make_shared<ChunkData>(*chunkData);
             } else if (auto blockChage = std::get_if<BlockChange>(&packet.packet)) {
-                m_world.SetBlockType(blockChage->pos, blockChage->newType,false);
+                m_world.SetBlockType(blockChage->pos, blockChage->newType);
             }
         }
 

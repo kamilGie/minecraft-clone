@@ -19,7 +19,7 @@ namespace Mc::Server {
 
         void update();
 
-        void PlayerChunkStreaming(ChunkPos chunkPos,RemotePlayer &remotePlayer);
+        void PlayerChunkStreaming(RemotePlayer &remotePlayer);
 
     private:
         void propagadeLight(ChunkPos chunkPos);

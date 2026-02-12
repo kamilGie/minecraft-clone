@@ -23,7 +23,7 @@ namespace Mc {
             return;
         }
 
-        SetBlockType(pos, Block::Type::AIR);
+        SetBlockType(pos, Block::Type::AIR ,true);
         assert(BlockBreakSound.contains(blockType));
         SoundManager::Play(BlockBreakSound.at(blockType));
         LOG_TRACE("break {0} at {1}", blockType, pos);
@@ -41,7 +41,7 @@ namespace Mc {
         if (GetBlockAt(pos) != Block::Type::AIR) {
             LOG_WARN("bad placing block math");
         }
-        SetBlockType(pos, blockType);
+        SetBlockType(pos, blockType,true);
         SoundManager::Play(BlockPlaceSound.at(blockType));
         LOG_TRACE("place {0} at {1}", blockType, pos);
     }

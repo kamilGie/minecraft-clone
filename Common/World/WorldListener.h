@@ -10,13 +10,13 @@ namespace Mc {
     public:
         virtual ~WorldListener() = default;
 
-        virtual void OnBlockChanged(int x, int y, int z, Mc::Block::Type, bool localPlayerChange = true) {
+        virtual void OnBlockChanged(int x, int y, int z, Mc::Block::Type, bool localPlayerChange = false) {
         }
 
-        virtual void OnChunkLoaded(const ChunkPos &chunkPos) {
+        virtual void OnChunkLoaded(const ChunkPos &chunkPos, uint8_t playerId=0) {
         }
 
-        virtual void OnChunkUnloaded(const ChunkPos &chunkPos) {
+        virtual void OnChunkUnloaded(const ChunkPos &chunkPos, uint8_t playerId=0) {
         }
 
         void SetWorld(World *world) { m_world = world; };

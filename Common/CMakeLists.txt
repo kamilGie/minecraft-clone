@@ -24,7 +24,11 @@ set(SOURCES
 )
 
 add_library(Common STATIC
-        World/ChunkData.cpp)
+        World/ChunkData.cpp
+        Network/RemoteNetworkChannel.h
+        Network/RemoteNetworkChannel.cpp
+        Network/LocalNetworkChannel.cpp
+        Network/LocalNetworkChannel.h)
 
 target_sources(Common PRIVATE ${SOURCES})
 

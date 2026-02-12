@@ -1,7 +1,8 @@
 #pragma once
 #include <memory>
 #include "Common/Utils/AsyncQueue.h"
-#include "Common/Network/NetworkChannel.h"
+#include "Common/Network/RemoteNetworkChannel.h"
+#include "Common/Network/LocalNetworkChannel.h"
 
 namespace Mc::Server {
     struct ServerSpecification {

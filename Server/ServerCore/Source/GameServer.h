@@ -12,7 +12,7 @@
 namespace Mc::Server {
     struct RemotePlayer {
         glm::vec3 position{-9999};
-        ChunkSet m_chunkGenerated{};
+        ChunkSet chunksLoaded{};
         uint32_t playerId=0;
     };
 

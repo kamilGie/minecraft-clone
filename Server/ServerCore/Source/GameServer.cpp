@@ -37,20 +37,17 @@ namespace Mc::Server {
             for (auto &packet: packets) {
                 if (std::get_if<Network::Player>(&packet.packet)) {
                     const auto newPos = std::get<Network::Player>(packet.packet).position;
-                    if (auto chunkPos = PositionToChunkPos(newPos); chunkPos != PositionToChunkPos( m_remotePlayers[packet.senderId]->position)) {
-                        LOG_INFO("server: new chunk pos {}", std::get<Network::Player>(packet.packet).position);
-                        m_world.PlayerChunkStreaming(chunkPos, *m_remotePlayers[packet.senderId]);
-                    }
-                    m_remotePlayers[packet.senderId]->position = newPos;
+                    m_remotePlayers[packet.targetId]->position = newPos;
+                    m_world.PlayerChunkStreaming(*m_remotePlayers[packet.targetId]);
                 } else if (auto blockChange = std::get_if<BlockChange>(&packet.packet)) {
                     m_world.SetBlockType(blockChange->pos, blockChange->newType);
                 }else if (auto event = std::get_if<Network::NetworkEvents>(&packet.packet)) {
                     if (*event == Network::NetworkEvents::PlayerConnected) {
                         auto newPlayer = std::make_shared<RemotePlayer>();
-                        newPlayer->playerId = packet.senderId;
-                        m_remotePlayers.at(packet.senderId) = std::move(newPlayer);
+                        newPlayer->playerId = packet.targetId;
+                        m_remotePlayers.at(packet.targetId) = std::move(newPlayer);
                     }else if (*event == Network::NetworkEvents::PlayerDisconnected) {
-                        m_remotePlayers.at(packet.senderId) = nullptr;
+                        m_remotePlayers.at(packet.targetId) = nullptr;
                     }
 
                 }

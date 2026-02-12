@@ -87,7 +87,7 @@ namespace Mc {
         ~World()=default;
         Block::Type GetBlockAt(glm::vec3 position) const;
 
-        void SetBlockType(const glm::vec3 position, const Block::Type newType,bool localPlayerSet = true);
+        void SetBlockType(const glm::vec3 position, const Block::Type newType,bool localPlayerSet = false);
 
         uint8_t GetLightAt(glm::vec3 position) const;
 
