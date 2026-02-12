@@ -7,6 +7,7 @@
 #include "Common/Log/Log.h"
 #include "Common/World/World.h"
 #include "World/NetworkWorldListener.h"
+#include <vector>
 #include <enet.h>
 #include <thread>
 
@@ -27,23 +28,31 @@ namespace Mc::Server {
     void GameServer::Start() {
         LOG_INFO("Server started");
         auto nextTickTime = std::chrono::steady_clock::now();
-        std::vector<Network::Packet> packets;
+        std::vector<Network::IncomingPacket> packets;
         while (!m_st.stop_requested()) {
             m_world.update();
 
 
             m_networkChannel->ReceivePackets(packets);
             for (auto &packet: packets) {
-                if (std::get_if<Network::Player>(&packet)) {
-                    const auto newPos = std::get<Network::Player>(packet).position;
-                    if (auto chunkPos = PositionToChunkPos(newPos); chunkPos != PositionToChunkPos(
-                                                                        m_remotePlayers.position)) {
-                        LOG_INFO("server: new chunk pos {}", std::get<Network::Player>(packet).position);
-                        m_world.PlayerChunkStreaming(chunkPos, m_remotePlayers);
+                if (std::get_if<Network::Player>(&packet.packet)) {
+                    const auto newPos = std::get<Network::Player>(packet.packet).position;
+                    if (auto chunkPos = PositionToChunkPos(newPos); chunkPos != PositionToChunkPos( m_remotePlayers[packet.senderId]->position)) {
+                        LOG_INFO("server: new chunk pos {}", std::get<Network::Player>(packet.packet).position);
+                        m_world.PlayerChunkStreaming(chunkPos, *m_remotePlayers[packet.senderId]);
                     }
-                    m_remotePlayers.position = newPos;
-                } else if (auto blockChange = std::get_if<BlockChange>(&packet)) {
+                    m_remotePlayers[packet.senderId]->position = newPos;
+                } else if (auto blockChange = std::get_if<BlockChange>(&packet.packet)) {
                     m_world.SetBlockType(blockChange->pos, blockChange->newType);
+                }else if (auto event = std::get_if<Network::NetworkEvents>(&packet.packet)) {
+                    if (*event == Network::NetworkEvents::PlayerConnected) {
+                        auto newPlayer = std::make_shared<RemotePlayer>();
+                        newPlayer->playerId = packet.senderId;
+                        m_remotePlayers.at(packet.senderId) = std::move(newPlayer);
+                    }else if (*event == Network::NetworkEvents::PlayerDisconnected) {
+                        m_remotePlayers.at(packet.senderId) = nullptr;
+                    }
+
                 }
             }
 

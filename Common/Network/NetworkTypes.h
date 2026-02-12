@@ -9,6 +9,18 @@ namespace Mc::Network {
         glm::vec3 position;
     };
 
-    using Packet = std::variant<int,Player,ChunkData,BlockChange>;
+    enum class NetworkEvents {
+        PlayerConnected,
+        PlayerDisconnected,
+    };
+
+    using Packet = std::variant<NetworkEvents ,Player,ChunkData,BlockChange>;
+
+    constexpr uint8_t SERVER_ID = 0;
+    constexpr uint8_t SINGLE_PLAYER_ID = 0;
+    struct IncomingPacket {
+        Packet packet;
+        uint8_t senderId=SERVER_ID;
+    };
 }
 

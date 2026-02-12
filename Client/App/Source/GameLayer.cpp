@@ -34,6 +34,7 @@ namespace Mc {
         }
         else {
             m_networkChannel = std::make_unique<Network::RemoteClientNetworkChannel>();
+            m_world.AddListener<NetworkClientWorldListener>(m_networkChannel.get());
         }
 
         shaderOutline.loadShaderProgramFromFile(SHADERS_PATH "outline.vert", SHADERS_PATH"outline.frag");
@@ -51,12 +52,13 @@ namespace Mc {
         if (m_windowActive) {
             m_player.Update(deltaTime, m_world);
         }
+        std::vector<Network::IncomingPacket> m_packets;
         m_networkChannel->ReceivePackets(m_packets);
         for (auto &packet: m_packets) {
             LOG_INFO("client: recived packet ");
-            if (auto chunkData = std::get_if<ChunkData>(&packet)) {
+            if (auto chunkData = std::get_if<ChunkData>(&packet.packet)) {
                 m_world.chunksData()[chunkData->pos] = std::make_shared<ChunkData>(*chunkData);
-            } else if (auto blockChage = std::get_if<BlockChange>(&packet)) {
+            } else if (auto blockChage = std::get_if<BlockChange>(&packet.packet)) {
                 m_world.SetBlockType(blockChage->pos, blockChage->newType);
             }
         }

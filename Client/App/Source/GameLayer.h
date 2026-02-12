@@ -44,7 +44,6 @@ namespace Mc {
 
         std::jthread m_serverThread;
 
-        std::vector<Network::Packet> m_packets;
         std::unique_ptr<Network::NetworkChannel> m_networkChannel;
 
 

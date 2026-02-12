@@ -12,9 +12,8 @@
 namespace Mc::Server {
     struct RemotePlayer {
         glm::vec3 position{-9999};
-        using ChunkSet = boost::unordered_flat_set<ChunkPos>;
-        ChunkSet m_chunkGenerated;
-        ENetPeer* m_peer;
+        ChunkSet m_chunkGenerated{};
+        uint32_t playerId=0;
     };
 
     class GameServer {
@@ -22,7 +21,7 @@ namespace Mc::Server {
         explicit GameServer(std::unique_ptr<ServerSpecification> spec,std::stop_token st);
         void Start();
 
-        RemotePlayer m_remotePlayers;
+        std::array<std::shared_ptr<RemotePlayer>,32> m_remotePlayers{};
 
     private:
 

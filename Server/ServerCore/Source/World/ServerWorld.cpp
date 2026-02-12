@@ -109,6 +109,7 @@ namespace Mc {
                 for (auto &listener: m_listeners) {
                     listener->OnChunkLoaded(chunkPos);
                 }
+                m_completedChunks.insert(chunkPos);
             }
             m_DoneQueue.clear();
         }
@@ -135,6 +136,8 @@ namespace Mc {
                 if (!m_pendingChunkData.contains(nChunkPos)) {
                     m_pendingChunkData.insert(nChunkPos);
                     m_updateQueue.Push(nChunkPos, distanceFromOriginChunkPis(nChunkPos, chunkPos));
+                }else if (!remotePlayer.m_chunkGenerated.contains(nChunkPos) && m_completedChunks.contains(nChunkPos)) {
+                    m_DoneQueue.insert(nChunkPos);
                 }
             }
         }

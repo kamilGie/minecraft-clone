@@ -10,9 +10,9 @@ namespace Mc::Network {
     public:
         virtual ~NetworkChannel() = default;
 
-        virtual void SendPacket(const Packet &packet) =0;
+        virtual void SendPacket(const Packet &packet,uint8_t senderToId=SERVER_ID) =0;
 
-        virtual void ReceivePackets(std::vector<Packet> &outPackets) = 0;
+        virtual void ReceivePackets(std::vector<IncomingPacket> &outPackets) = 0;
     };
 
     class LocalNetworkChannel : public NetworkChannel {
@@ -25,12 +25,23 @@ namespace Mc::Network {
             m_receiveQueue(receiveQueue) {
         };
 
-        void SendPacket(const Packet &packet) override {
+        void SendPacket(const Packet &packet,uint8_t senderToId=SERVER_ID) override {
             m_sendQueue->Push(packet);
         }
 
-        void ReceivePackets(std::vector<Packet> &outPackets) override {
-            outPackets = m_receiveQueue->PopAll();
+        void ReceivePackets(std::vector<IncomingPacket> &outPackets) override {
+            auto rawPackets = m_receiveQueue->PopAll();
+
+            outPackets.clear();
+            outPackets.reserve(rawPackets.size());
+
+            for (auto &rawPacket: rawPackets) {
+                IncomingPacket envelope;
+                envelope.packet = std::move(rawPacket);
+                envelope.senderId = SINGLE_PLAYER_ID;
+
+                outPackets.push_back(std::move(envelope));
+            }
         }
     };
 
@@ -79,15 +90,19 @@ namespace Mc::Network {
             }
         }
 
-        void SendPacket(const Packet &packet) override {
+        void SendPacket(const Packet &packet,uint8_t senderToId=SERVER_ID) override {
             if (auto pos = std::get_if<Player>(&packet)) {
-                ENetPacket* packet = enet_packet_create(&pos->position, sizeof(pos->position) ,0);
+                ENetPacket *packet = enet_packet_create(&pos->position, sizeof(pos->position), 0);
                 enet_peer_send(m_peer, 0, packet);
                 enet_host_flush(m_host);
+            }else if (auto block = std::get_if<BlockChange>(&packet)) {
+                    ENetPacket *packet = enet_packet_create(block, sizeof(*block), ENET_PACKET_FLAG_RELIABLE);
+                    enet_peer_send(m_peer, 1, packet);
+                    enet_host_flush(m_host);
             }
         }
 
-        void ReceivePackets(std::vector<Packet> &outPackets) override {
+        void ReceivePackets(std::vector<IncomingPacket> &outPackets) override {
             outPackets.clear();
             ENetEvent event;
             while (enet_host_service(m_host, &event, 0) > 0) {
@@ -95,9 +110,14 @@ namespace Mc::Network {
                     case ENET_EVENT_TYPE_RECEIVE: {
                         LOG_INFO("get packet lenght {} on chanel {}. Data Chunk: \n",
                                  event.packet->dataLength,
-                                 event.channelID );
-                        const auto newChunk = reinterpret_cast<ChunkData*>(event.packet->data);
-                        outPackets.emplace_back(*newChunk);
+                                 event.channelID);
+                        if (event.packet->dataLength > 10000) {
+                            const auto newChunk = reinterpret_cast<ChunkData*>(event.packet->data);
+                            outPackets.emplace_back(*newChunk);
+                        }else {
+                            const auto  blockChange =  reinterpret_cast<BlockChange*>(event.packet->data);
+                            outPackets.emplace_back(*blockChange);
+                        }
                         enet_packet_destroy(event.packet);
                         break;
                     }
@@ -125,10 +145,11 @@ namespace Mc::Network {
                 exit(EXIT_FAILURE);
             }
         }
+
     private:
         void BrodcastToAll(ENetPacket *packet) {
             for (size_t i = 0; i < m_host->peerCount; i++) {
-                ENetPeer* cuuPeer = &m_host->peers[i];
+                ENetPeer *cuuPeer = &m_host->peers[i];
 
                 if (cuuPeer->state != ENET_PEER_STATE_CONNECTED) {
                     continue;
@@ -137,44 +158,58 @@ namespace Mc::Network {
             }
         }
 
-
     public:
-
-        void SendPacket(const Packet &packet) override {
+        void SendPacket(const Packet &packet,uint8_t senderToId=SERVER_ID) override {
             if (auto chunkData = std::get_if<ChunkData>(&packet)) {
-                ENetPacket* packet = enet_packet_create(chunkData, sizeof(*chunkData) ,0);
-                BrodcastToAll(packet);
+                ENetPacket *packet = enet_packet_create(chunkData, sizeof(*chunkData), 0);
+                if (senderToId==SERVER_ID) {
+                    BrodcastToAll(packet);
+                }else {
+                    enet_peer_send(&m_host->peers[senderToId] , 0, packet);
+                }
+                enet_host_flush(m_host);
+            }
+
+            if (auto chunkData = std::get_if<BlockChange>(&packet)) {
+                ENetPacket *packet = enet_packet_create(chunkData, sizeof(*chunkData), ENET_PACKET_FLAG_RELIABLE);
+                if (senderToId==SERVER_ID) {
+                    BrodcastToAll(packet);
+                }else {
+                    enet_peer_send(&m_host->peers[senderToId] , 1, packet);
+                }
                 enet_host_flush(m_host);
             }
         }
 
-        void ReceivePackets(std::vector<Packet> &outPackets) override {
+        void ReceivePackets(std::vector<IncomingPacket> &outPackets) override {
             outPackets.clear();
             ENetEvent event;
             while (enet_host_service(m_host, &event, 0) > 0) {
                 switch (event.type) {
                     case ENET_EVENT_TYPE_CONNECT:
-                        // m_remotePlayers.m_peer = event.peer;
+                        outPackets.emplace_back(IncomingPacket{Packet{NetworkEvents::PlayerConnected},static_cast<uint8_t>(event.peer->incomingPeerID)});
                         LOG_INFO("Connection established");
-                        // event.peer->data = &m_remotePlayers;
                         break;
                     case ENET_EVENT_TYPE_RECEIVE: {
-                        LOG_INFO("get packet lenght {} on chanel {}. Data: {}\n",
+                        LOG_INFO("get packet lenght {} on chanel {}. Data\n",
                                  event.packet->dataLength,
-                                 event.channelID,
-                                 *reinterpret_cast<glm::vec3*>(event.packet->data));
-                        const auto newPos = *reinterpret_cast<glm::vec3 *>(event.packet->data);
-                        outPackets.emplace_back(Player{newPos});
+                                 event.channelID );
+                        if (event.packet->dataLength == 16) {
+                            const auto newPos = *reinterpret_cast<BlockChange *>(event.packet->data);
+                            outPackets.emplace_back(BlockChange{newPos}, event.peer->incomingPeerID);
+                        }else {
+                            const auto newPos = *reinterpret_cast<glm::vec3 *>(event.packet->data);
+                            outPackets.emplace_back(Player{newPos}, event.peer->incomingPeerID);
+                        }
                         enet_packet_destroy(event.packet);
                         break;
                     }
                     case ENET_EVENT_TYPE_DISCONNECT:
+                        outPackets.emplace_back(IncomingPacket{Packet{NetworkEvents::PlayerDisconnected},static_cast<uint8_t>(event.peer->incomingPeerID)});
                         printf("disconnected\n");
-                        event.peer->data = nullptr;
                         break;
                 }
             }
         }
-
     };
-}
+};

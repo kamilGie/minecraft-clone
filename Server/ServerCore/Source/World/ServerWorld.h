@@ -30,6 +30,7 @@ namespace Mc::Server {
         ChunkSet m_decorateQueue;
         ChunkSet m_propagateQueue;
         ChunkSet m_DoneQueue;
+        ChunkSet m_completedChunks;
         ChunkSet m_pendingChunkData;
         boost::unordered_flat_map<ChunkPos, uint8_t > m_neighboursCount;
         boost::unordered_flat_map<ChunkPos, uint8_t > m_neighboursDecoratedCount;
