@@ -18,10 +18,18 @@
 #include "Core/Renderer/ChunkVertexArray.h"
 
 namespace Mc {
+    enum class SessionType : uint8_t {
+        Singleplayer,
+        Multiplayer,
+    };
+    struct GameSpecification {
+        SessionType sessionType;
+    };
+
     class GameLayer : public Core::Layer {
     public:
-        GameLayer();
-        ~GameLayer()=default;
+        explicit GameLayer(GameSpecification spec);
+        ~GameLayer() override;
 
         void OnUpdate(float deltaTime) override;
 
@@ -61,6 +69,8 @@ namespace Mc {
         Shader shader;
         Shader shaderOutline;
         Player m_player;
+        float m_packetTimer = 0.0f;
+
         Texture texture{RESOURCES_PATH "textureAtlas.png"};
     };
 }

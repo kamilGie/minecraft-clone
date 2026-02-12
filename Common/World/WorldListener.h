@@ -10,7 +10,7 @@ namespace Mc {
     public:
         virtual ~WorldListener() = default;
 
-        virtual void OnBlockChanged(int x, int y, int z, Mc::Block::Type) {
+        virtual void OnBlockChanged(int x, int y, int z, Mc::Block::Type, bool localPlayerChange = true) {
         }
 
         virtual void OnChunkLoaded(const ChunkPos &chunkPos) {

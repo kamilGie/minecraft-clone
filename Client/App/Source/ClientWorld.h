@@ -9,6 +9,7 @@
 #include "Common/World/World.h"
 
 #include "ChunkOffsetIt.h"
+#include "Common/Network/NetworkChannel.h"
 #include "Common/Utils/AsyncQueue.h"
 
 namespace Mc {
@@ -29,7 +30,7 @@ namespace Mc {
 
         void OnImGuiRender();
 
-        const std::vector<ChunkPos> &GetChunksToDraw() const { return m_chunksToDraw; };
+        const std::vector<ChunkPos> &GetChunksToDraw() const { return m_chunksToDraw; }
 
         std::vector<std::unique_ptr<ChunkMeshResult> > SyncAndGetReadyMeshes();
 

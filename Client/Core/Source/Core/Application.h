@@ -31,11 +31,11 @@ namespace Core {
 
 		void RaiseEvent(Event& event);
 
-		template<typename TLayer>
+		template<typename TLayer, typename ...Args>
 		requires(std::is_base_of_v<Layer, TLayer>)
-		void PushLayer()
+		void PushLayer(Args&& ...args)
 		{
-			m_LayerStack.PushLayer<TLayer>();
+			m_LayerStack.PushLayer<TLayer>(std::forward<Args>(args)...);
 		}
 
 		template<typename TLayer>

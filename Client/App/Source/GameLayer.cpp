@@ -20,17 +20,18 @@
 #include "NetworkClientWorldListener.h"
 
 namespace Mc {
-    GameLayer::GameLayer() {
+    GameLayer::GameLayer(const GameSpecification spec) {
         InitAudioDevice();
-        if (false)
+        if (spec.sessionType == SessionType::Singleplayer)
         {
-            auto serverSpec = std::make_unique<Server::RemoteSpecification>();
+            auto serverSpec = std::make_unique<Server::LocalServerSpecification>();
             serverSpec->seed = 2;
-            m_networkChannel = serverSpec->CreateServerChannel();
+            m_networkChannel = serverSpec->CreateClientChannel();
             m_world.AddListener<NetworkClientWorldListener>(m_networkChannel.get());
             m_serverThread = std::jthread([spec = std::move(serverSpec)](std::stop_token st) mutable {
                 StartServer(std::move(spec), st);
             });
+            m_networkChannel->SendPacket(Network::NetworkEvents::PlayerConnected);
         }
         else {
             m_networkChannel = std::make_unique<Network::RemoteClientNetworkChannel>();
@@ -48,10 +49,19 @@ namespace Mc {
         shader.SetUniformLocationi("u_texture", 0);
     }
 
+    GameLayer::~GameLayer() {
+    }
+
     void GameLayer::OnUpdate(float deltaTime) {
         if (m_windowActive) {
             m_player.Update(deltaTime, m_world);
+
+            m_packetTimer += deltaTime;
+            if (m_packetTimer>0.05f) {
+                m_networkChannel->SendPacket(m_player.GetPacket());
+                m_packetTimer = 0.0f;
         }
+    }
         std::vector<Network::IncomingPacket> m_packets;
         m_networkChannel->ReceivePackets(m_packets);
         for (auto &packet: m_packets) {
@@ -59,13 +69,11 @@ namespace Mc {
             if (auto chunkData = std::get_if<ChunkData>(&packet.packet)) {
                 m_world.chunksData()[chunkData->pos] = std::make_shared<ChunkData>(*chunkData);
             } else if (auto blockChage = std::get_if<BlockChange>(&packet.packet)) {
-                m_world.SetBlockType(blockChage->pos, blockChage->newType);
+                m_world.SetBlockType(blockChage->pos, blockChage->newType,false);
             }
         }
-        m_networkChannel->SendPacket(Network::Player{m_player.position()});
 
         m_world.Update(deltaTime, m_player.position());
-
     }
 
     bool GameLayer::OnMouseScrolledEvent(const Core::MouseScrolledEvent &e) {

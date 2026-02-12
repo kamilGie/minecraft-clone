@@ -6,7 +6,7 @@
 #include "Common/Ligth.h"
 #include "Common/Log/Log.h"
 #include "Common/World/World.h"
-#include "World/NetworkWorldListener.h"
+#include "World/NetworkServerWorldListener.h"
 #include <vector>
 #include <enet.h>
 #include <thread>
@@ -21,7 +21,7 @@ namespace Mc::Server {
         m_st(std::move(st)), m_world(m_spec.get()->seed) {
         LOG_INFO("Server Init");
         m_networkChannel = m_spec->CreateServerChannel();
-        m_world.AddListener<NetworkWorldListener>(m_networkChannel.get(), &m_remotePlayers);
+        m_world.AddListener<NetworkServerWorldListener>(m_networkChannel.get(), &m_remotePlayers);
     }
 
 

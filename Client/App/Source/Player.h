@@ -25,6 +25,8 @@ namespace Mc {
 
         void Update(float deltatime, ClientWorld &world);
 
+        Network::Player GetPacket();
+
         void scroll(double yOffset);
 
         glm::vec3 position() const;

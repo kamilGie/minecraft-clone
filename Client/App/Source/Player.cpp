@@ -248,6 +248,10 @@ namespace Mc {
         }
     }
 
+    Network::Player Player::GetPacket() {
+        return Network::Player{m_position};
+    }
+
     void Player::scroll(double yOffset) {
         m_activeBlock = (m_activeBlock - static_cast<int>(yOffset) + 9) % 9;
     }

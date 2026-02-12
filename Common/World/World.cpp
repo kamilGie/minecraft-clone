@@ -24,16 +24,16 @@ namespace Mc {
         return Block::Type::AIR;
     }
 
-    void World::SetBlockType(const glm::vec3 position, const Block::Type newType) {
-        ChunkPos chunkPos = PositionToChunkPos(position);
-        {
+
+    void World::SetBlockType(const glm::vec3 position, const Block::Type newType, bool localPlayerSet) {
+        ChunkPos chunkPos = PositionToChunkPos(position); {
             int x = fast_mod(static_cast<int>(std::floor(position.x)));
             int z = fast_mod(static_cast<int>(std::floor(position.z)));
             int y = static_cast<int>(position.y);
 
             auto it = m_chunksData.find(chunkPos);
             if (it != m_chunksData.end()) {
-                if (it->second->GetBlockType(x, y, z) == newType) {return;}
+                if (it->second->GetBlockType(x, y, z) == newType) { return; }
                 it->second->SetBlockType(x, y, z, newType);
             }
         }
@@ -44,7 +44,7 @@ namespace Mc {
         }
 
         for (auto &listener: m_listeners) {
-            listener->OnBlockChanged(position.x, position.y, position.z, newType);
+            listener->OnBlockChanged(position.x, position.y, position.z, newType,localPlayerSet);
         }
     }
 
