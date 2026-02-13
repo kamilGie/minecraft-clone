@@ -4,15 +4,15 @@
 #include <boost/unordered/unordered_flat_set.hpp>
 
 #include "Common/Type.h"
-#include "Common/World/ChunkData.h"
+#include "Common/World/ChunkColumn.h"
 #include "Common/World/WorldListener.h"
 
 namespace Mc {
     constexpr int INITIAL_RENDER_DISTANCE = 10;
 
     struct ChunkSnapshot {
-        ChunkData center;
-        ChunkData left, right, front, back;
+        ChunkColumn center;
+        ChunkColumn left, right, front, back;
     };
 
     struct BlockChange {
@@ -79,7 +79,7 @@ namespace Mc {
         bool Contains(ChunkPos pos) const { return m_lookup.contains(pos); }
     };
 
-    using ChunkMap = boost::unordered_flat_map<ChunkPos, std::shared_ptr<ChunkData> >;
+    using ChunkMap = boost::unordered_flat_map<ChunkPos, std::shared_ptr<ChunkColumn> >;
     using ChunkSet = boost::unordered_flat_set<ChunkPos>;
 
     class World {
@@ -93,7 +93,7 @@ namespace Mc {
 
         void SetLight(glm::vec3 position, uint8_t newType);
 
-        void SetChunkData(ChunkPos chunkPos, const std::shared_ptr<ChunkData> &chunkData);
+        void SetChunkData(ChunkPos chunkPos, const std::shared_ptr<ChunkColumn> &chunkData);
         void UnloadChunkData(ChunkPos chunkPos);
 
         template<typename T, typename... Args>
@@ -103,7 +103,7 @@ namespace Mc {
             m_listeners.emplace_back(std::move(list));
         }
 
-        const ChunkData* GetChunkData(ChunkPos chunkPos){return m_chunksData[chunkPos].get();};
+        const ChunkColumn* GetChunkData(ChunkPos chunkPos){return m_chunksData[chunkPos].get();};
 
     protected:
         ChunkMap m_chunksData;

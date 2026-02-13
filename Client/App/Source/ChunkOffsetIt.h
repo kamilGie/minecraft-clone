@@ -1,6 +1,6 @@
 #pragma once
 #include <vector>
-#include "Common/World/ChunkData.h"
+#include "Common/World/ChunkColumn.h"
 
 namespace Mc {
     class ChunkOffsetIt {

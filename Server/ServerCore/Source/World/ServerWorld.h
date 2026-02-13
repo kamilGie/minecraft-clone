@@ -35,7 +35,7 @@ namespace Mc::Server {
         std::future<ChunkSet> m_generateTask;
 
         TerrainGenerator m_terrainGenerator;
-        AsyncQueue<std::shared_ptr<ChunkData> > m_generatedChunks{};
+        AsyncQueue<std::shared_ptr<ChunkColumn> > m_generatedChunks{};
         ChunkSet m_DecoratedChunks;
         ChunkSet m_DoneQueue;
         ChunkSet m_pendingChunkData;

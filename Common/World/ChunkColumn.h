@@ -5,7 +5,7 @@
 namespace Mc {
     constexpr int CHUNK_WIDTH = 16;
     constexpr int CHUNK_HEIGHT = 256;
-    constexpr int CHUNK_VOLUME = CHUNK_WIDTH * CHUNK_WIDTH * CHUNK_HEIGHT;
+    constexpr int CHUNK_VOLUME = CHUNK_WIDTH * CHUNK_WIDTH * CHUNK_WIDTH;
 
     struct ChunkPos {
         int x, z;
@@ -21,6 +21,19 @@ namespace Mc {
     }
 
     struct ChunkData {
+        std::array<Block::Type, CHUNK_VOLUME> blocks{};
+        std::array<uint8_t, CHUNK_VOLUME> light{};
+
+        void SetBlockType(int x, int y, int z, Block::Type);
+
+        Block::Type GetBlockType(int x, int y, int z) const;
+
+        void SetLight(int x, int y, int z, uint8_t light);
+
+        uint8_t GetLight(int x, int y, int z) const;
+    };
+
+    struct ChunkColumn {
         ChunkPos pos{};
 
         void SetBlockType(int x, int y, int z, Block::Type);
@@ -31,8 +44,7 @@ namespace Mc {
 
         uint8_t GetLight(int x, int y, int z) const;
 
-        std::array<Block::Type, CHUNK_VOLUME> blocks{};
-        std::array<uint8_t, CHUNK_VOLUME> light{};
+        std::array<std::shared_ptr<ChunkData>, CHUNK_HEIGHT/CHUNK_WIDTH> chunkData{};
     };
 }
 

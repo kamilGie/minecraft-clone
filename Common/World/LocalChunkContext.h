@@ -4,7 +4,7 @@
 
 namespace Mc {
     struct LocalChunkContext {
-        ChunkData *chunks[9] = {nullptr};
+        ChunkColumn *chunks[9] = {nullptr};
         int centerX, centerZ;
         std::bitset<9> chunkChanged{};
 
@@ -27,7 +27,7 @@ namespace Mc {
             }
         }
 
-        Mc::ChunkData *GetChunkFast(int globalX, int globalZ) {
+        Mc::ChunkColumn *GetChunkFast(int globalX, int globalZ) {
             int cx = globalX >> 4;
             int cz = globalZ >> 4;
 
@@ -43,7 +43,7 @@ namespace Mc {
         uint8_t GetLight(int gx, int gy, int gz) {
             if (gy < 0 || gy >= CHUNK_HEIGHT) return 15;
 
-            ChunkData *c = GetChunkFast(gx, gz);
+            ChunkColumn *c = GetChunkFast(gx, gz);
             if (!c) return 0;
 
             return c->GetLight(gx & 15, gy, gz & 15);
@@ -52,7 +52,7 @@ namespace Mc {
         void SetLight(int gx, int gy, int gz, uint8_t val) {
             if (gy < 0 || gy >= 256) return;
 
-            ChunkData *c = GetChunkFast(gx, gz);
+            ChunkColumn *c = GetChunkFast(gx, gz);
             if (c) {
                 c->SetLight(gx & 15, gy, gz & 15, val);
             }
@@ -61,7 +61,7 @@ namespace Mc {
         Block::Type GetBlockType(int gx, int gy, int gz) {
             if (gy < 0 || gy >= CHUNK_HEIGHT) return Block::Type::AIR;
 
-            ChunkData *c = GetChunkFast(gx, gz);
+            ChunkColumn *c = GetChunkFast(gx, gz);
             if (!c) return Block::Type::AIR;
 
             return c->GetBlockType(gx & 15, gy, gz & 15);
@@ -70,7 +70,7 @@ namespace Mc {
         void SetBlockType(int gx, int gy, int gz, Block::Type newType) {
             assert(gy >= 0 && gy < CHUNK_HEIGHT);
 
-            ChunkData *c = GetChunkFast(gx, gz);
+            ChunkColumn *c = GetChunkFast(gx, gz);
             assert(c);
 
             c->SetBlockType(gx & 15, gy, gz & 15, newType);

@@ -36,11 +36,9 @@ namespace Mc {
 
         ChunkMeshResult result;
         result.pos = data.center.pos;
-        result.updatedLight = data.center.light;
         result.vertices.reserve(262144);
         result.indices.reserve(262144);
 
-        assert(std::ranges::any_of(result.updatedLight, [](uint8_t l){ return l>0;}));
         int offset = 0;
         for (int y = 0; y < CHUNK_HEIGHT; ++y) {
             for (int x = 0; x < CHUNK_WIDTH; ++x) {

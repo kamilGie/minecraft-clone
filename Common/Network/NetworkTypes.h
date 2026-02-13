@@ -14,7 +14,7 @@ namespace Mc::Network {
         PlayerDisconnected,
     };
 
-    using Packet = std::variant<NetworkEvents ,Player,ChunkData,BlockChange>;
+    using Packet = std::variant<NetworkEvents ,Player,ChunkColumn,BlockChange>;
 
     constexpr uint8_t TARGET_DEFAULT = 0;
     constexpr uint8_t SINGLE_PLAYER_ID = 0;

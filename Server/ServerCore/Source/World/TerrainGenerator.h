@@ -5,7 +5,7 @@
 
 namespace Mc {
     struct LocalChunkContext;
-    struct ChunkData;
+    struct ChunkColumn;
     struct ChunkPos;
     struct GeneratedChunkData;
     class TerrainGenerator {
@@ -17,7 +17,7 @@ namespace Mc {
         SimplexNoise noisePeaks;
     public:
         explicit TerrainGenerator(int seed=0):m_seed(seed) {}
-        void FillChunk(ChunkData& data) const;
+        void FillChunk(ChunkColumn& data) const;
         void DecorateChunk(LocalChunkContext& ctx) const;
         void PropagadeLightChunk(LocalChunkContext& ctx) const;
     private:

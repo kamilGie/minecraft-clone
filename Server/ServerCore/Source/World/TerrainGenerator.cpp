@@ -6,7 +6,7 @@
 #include "Common/Utils/Timer.h"
 #include "Common/World/LocalChunkContext.h"
 
-void Mc::TerrainGenerator::FillChunk(ChunkData &data) const {
+void Mc::TerrainGenerator::FillChunk(ChunkColumn &data) const {
     Utils::Timer timer{std::format("Fill Chunk ({}, {})", data.pos.x, data.pos.z)};
 
     const int WATER_LEVEL = 62;
@@ -218,7 +218,7 @@ void Mc::TerrainGenerator::PropagadeLightChunk(LocalChunkContext &ctx) const {
         int x, y, z;
         int8_t light;
     };
-    ChunkData *centralChunk = ctx.chunks[4];
+    ChunkColumn *centralChunk = ctx.chunks[4];
     auto gx = ctx.centerX * CHUNK_WIDTH;
     auto gz = ctx.centerZ * CHUNK_WIDTH;
 

@@ -9,9 +9,8 @@ namespace Mc::Network {
     public:
         virtual ~NetworkChannel() = default;
 
-        virtual void SendPacket(const Packet &packet,uint8_t targetId=TARGET_DEFAULT) =0;
+        virtual void SendPacket(const Packet &packet, uint8_t targetId = TARGET_DEFAULT) =0;
 
         virtual void ReceivePackets(std::vector<IncomingPacket> &outPackets) = 0;
     };
-
 };

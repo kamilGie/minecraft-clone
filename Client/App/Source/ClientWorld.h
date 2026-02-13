@@ -17,7 +17,6 @@ namespace Mc {
         std::vector<float> vertices;
         std::vector<unsigned int> indices;
         ChunkPos pos;
-        std::array<uint8_t, CHUNK_VOLUME> updatedLight{};
     };
 
     class ClientWorld : public World {
@@ -34,7 +33,7 @@ namespace Mc {
 
         std::vector<std::unique_ptr<ChunkMeshResult> > SyncAndGetReadyMeshes();
 
-        AsyncQueue<std::shared_ptr<ChunkData> > m_generatedChunks;
+        AsyncQueue<std::shared_ptr<ChunkColumn> > m_generatedChunks;
 
         ChunkMap& chunksData() { return m_chunksData; };
     private:

@@ -40,7 +40,7 @@ namespace Mc {
             auto chunkPos = PositionToChunkPos(remotePlayer->position);
             for (int i = -16; i < 16; i++) {
                 for (int j = -16; j < 16; j++) {
-                    std::shared_ptr<ChunkData> chunk;
+                    std::shared_ptr<ChunkColumn> chunk;
                     auto nChunkPos = ChunkPos{chunkPos.x + i, chunkPos.z + j};
                     if (!m_pendingChunkData.contains(nChunkPos)) {
                         updateQueue.Push(nChunkPos, distanceFromOriginChunkPis(nChunkPos, chunkPos));
@@ -116,7 +116,7 @@ namespace Mc {
     }
 
     void Server::ServerWorld::GenerateChunk(ChunkPos chunkPos) {
-        m_generateBufferChunkMap[chunkPos] = std::make_shared<ChunkData>();
+        m_generateBufferChunkMap[chunkPos] = std::make_shared<ChunkColumn>();
         m_generateBufferChunkMap[chunkPos]->pos = chunkPos;
         m_terrainGenerator.FillChunk(*m_generateBufferChunkMap[chunkPos]);
 

@@ -76,7 +76,7 @@ namespace Mc {
         }
     }
 
-    void World::SetChunkData(const ChunkPos chunkPos, const std::shared_ptr<ChunkData> &chunkData) {
+    void World::SetChunkData(const ChunkPos chunkPos, const std::shared_ptr<ChunkColumn> &chunkData) {
         m_chunksData[chunkPos] = std::move(chunkData);
         for (auto &listener: m_listeners) {
             listener->OnChunkLoaded(chunkPos);

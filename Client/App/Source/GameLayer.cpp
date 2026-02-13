@@ -66,8 +66,8 @@ namespace Mc {
         m_networkChannel->ReceivePackets(m_packets);
         for (auto &packet: m_packets) {
             LOG_INFO("client: recived packet ");
-            if (auto chunkData = std::get_if<ChunkData>(&packet.packet)) {
-                m_world.chunksData()[chunkData->pos] = std::make_shared<ChunkData>(*chunkData);
+            if (auto chunkData = std::get_if<ChunkColumn>(&packet.packet)) {
+                m_world.chunksData()[chunkData->pos] = std::make_shared<ChunkColumn>(*chunkData);
             } else if (auto blockChage = std::get_if<BlockChange>(&packet.packet)) {
                 m_world.SetBlockType(blockChage->pos, blockChage->newType);
             }

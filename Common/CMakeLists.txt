@@ -18,13 +18,13 @@ set(SOURCES
         Ligth.h
         World/World.cpp
         World/WorldListener.h
-        World/ChunkData.h
+        World/ChunkColumn.h
         Utils/Timer.h
         World/LocalChunkContext.h
 )
 
 add_library(Common STATIC
-        World/ChunkData.cpp
+        World/ChunkColumn.cpp
         Network/RemoteNetworkChannel.h
         Network/RemoteNetworkChannel.cpp
         Network/LocalNetworkChannel.cpp

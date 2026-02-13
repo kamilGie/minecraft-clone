@@ -69,7 +69,7 @@ namespace Mc {
 
                     if (ny < 0 || ny >= CHUNK_HEIGHT) continue;
 
-                    ChunkData *nChunk = ctx.GetChunkFast(nx, nz);
+                    ChunkColumn *nChunk = ctx.GetChunkFast(nx, nz);
                     if (!nChunk) continue;
 
                     int nlx = nx & 15;

@@ -60,18 +60,15 @@ namespace Mc::Network {
 
     void RemoteClientNetworkChannel::ReceivePackets(std::vector<IncomingPacket> &outPackets) {
         outPackets.clear();
-        std::vector<IncomingPacket> heavyPackets;
         ENetEvent event;
         while (enet_host_service(m_host, &event, 0) > 0) {
             switch (event.type) {
                 case ENET_EVENT_TYPE_RECEIVE: {
-                    LOG_INFO("get packet length {} on chanel {}. Data Chunk: \n",
-                             event.packet->dataLength,
-                             event.channelID);
                     if (event.packet->dataLength > 10000) {
-                        const auto newChunk = reinterpret_cast<ChunkData *>(event.packet->data);
-                        heavyPackets.emplace_back(*newChunk);
+                        const auto newChunk = reinterpret_cast<ChunkColumn *>(event.packet->data);
+                        outPackets.emplace_back(*newChunk);
                     } else {
+                        LOG_INFO("get packet length {} on chanel {}. Data block change: \n", event.packet->dataLength, event.channelID);
                         const auto blockChange = reinterpret_cast<BlockChange *>(event.packet->data);
                         outPackets.emplace_back(*blockChange);
                     }
@@ -80,7 +77,6 @@ namespace Mc::Network {
                 }
             }
         }
-        outPackets.insert(outPackets.end(), heavyPackets.begin(),heavyPackets.end());
     }
 
     RemoteServerNetworkChannel::RemoteServerNetworkChannel() {
@@ -109,7 +105,7 @@ namespace Mc::Network {
     }
 
     void RemoteServerNetworkChannel::SendPacket(const Packet &packet, uint8_t targetId) {
-        if (auto chunkData = std::get_if<ChunkData>(&packet)) {
+        if (auto chunkData = std::get_if<ChunkColumn>(&packet)) {
             ENetPacket *packet = enet_packet_create(chunkData, sizeof(*chunkData), ENET_PACKET_FLAG_RELIABLE);
             enet_peer_send(&m_host->peers[targetId], std::to_underlying(ChannelType::HEAVY_RELIABLE), packet);
         } else if (auto blockChange = std::get_if<BlockChange>(&packet)) {
@@ -118,9 +114,9 @@ namespace Mc::Network {
                 ENetPeer *cuuPeer = &m_host->peers[i];
                 if (cuuPeer->state == ENET_PEER_STATE_CONNECTED) {
                     enet_peer_send(cuuPeer, std::to_underlying(ChannelType::LIGHT_RELIABLE), packet);
+                    LOG_INFO("send block packet {} on chanel {}", packet->dataLength, targetId);
                     enet_host_flush(m_host);
                 }
-
             }
         }
     }
@@ -137,12 +133,10 @@ namespace Mc::Network {
                     LOG_INFO("Connection established");
                     break;
                 case ENET_EVENT_TYPE_RECEIVE: {
-                    LOG_INFO("get packet lenght {} on chanel {}. Data\n",
-                             event.packet->dataLength,
-                             event.channelID);
                     if (event.packet->dataLength == 16) {
                         const auto newPos = *reinterpret_cast<BlockChange *>(event.packet->data);
                         outPackets.emplace_back(BlockChange{newPos}, event.peer->incomingPeerID);
+                        LOG_INFO("get packet block chagne {} on chanel {}. Data\n", event.packet->dataLength, event.channelID);
                     } else {
                         const auto newPos = *reinterpret_cast<Player *>(event.packet->data);
                         outPackets.emplace_back(Player{newPos}, event.peer->incomingPeerID);
