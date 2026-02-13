@@ -36,12 +36,14 @@ namespace Mc::Network::Serialize {
 
     template<>
     inline ChunkColumn Deserialize(uint8_t *rawBuffer, size_t packetSize) {
-        ChunkColumn chunkColumn{};
         std::vector data{Decompress(rawBuffer,packetSize)};
 
         uint8_t *ptr = data.data();
-        chunkColumn.pos.x = ReadValue<int>(ptr);
-        chunkColumn.pos.z = ReadValue<int>(ptr);
+        ChunkPos chunkPos;
+        chunkPos.x = ReadValue<int>(ptr);
+        chunkPos.z = ReadValue<int>(ptr);
+        ChunkColumn chunkColumn{chunkPos};
+
         uint16_t sectionMask = ReadValue<uint16_t>(ptr);
         for (int i = 0; i < chunkColumn.chunkData.size(); i++) {
             if (sectionMask & (1 << i)) {

@@ -116,8 +116,7 @@ namespace Mc {
     }
 
     void Server::ServerWorld::GenerateChunk(ChunkPos chunkPos) {
-        m_generateBufferChunkMap[chunkPos] = std::make_shared<ChunkColumn>();
-        m_generateBufferChunkMap[chunkPos]->pos = chunkPos;
+        m_generateBufferChunkMap[chunkPos] = std::make_shared<ChunkColumn>(chunkPos);
         m_terrainGenerator.FillChunk(*m_generateBufferChunkMap[chunkPos]);
 
         int myNeighboursCount{0};

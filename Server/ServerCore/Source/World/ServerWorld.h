@@ -1,7 +1,5 @@
 #pragma once
 #include <future>
-#include <boost/asio/thread_pool.hpp>
-#include <__thread/jthread.h>
 
 #include "TerrainGenerator.h"
 #include "Common/Utils/AsyncQueue.h"

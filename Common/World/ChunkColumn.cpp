@@ -34,6 +34,28 @@ namespace Mc {
         return light[x + z * CHUNK_WIDTH + y * CHUNK_AREA];
     }
 
+
+    ChunkColumn::ChunkColumn(const ChunkColumn &other) {
+        this->pos = other.pos;
+        for (int i = 0; i <chunkData.size() ; i++) {
+            if (other.chunkData[i] != nullptr) {
+                this->chunkData[i] = std::make_shared<ChunkData>(*other.chunkData[i]);
+            }
+        }
+    }
+
+    ChunkColumn & ChunkColumn::operator=(const ChunkColumn &other) {
+        if (this == &other) return *this;
+
+        this->pos = other.pos;
+        for (int i = 0; i <chunkData.size() ; i++) {
+            if (other.chunkData[i] != nullptr) {
+                this->chunkData[i] = std::make_shared<ChunkData>(*other.chunkData[i]);
+            }
+        }
+        return *this;
+    }
+
     void ChunkColumn::SetBlockType(int x, int y, int z, const Block::Type newType) {
         assert(x >= 0 && x < CHUNK_WIDTH);
         assert(y >= 0 && y < CHUNK_HEIGHT);

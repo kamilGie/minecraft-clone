@@ -23,7 +23,7 @@ namespace Mc {
             return;
         }
 
-        SetBlockType(pos, Block::Type::AIR ,true);
+        SetBlockType(pos, Block::Type::AIR, true);
         assert(BlockBreakSound.contains(blockType));
         SoundManager::Play(BlockBreakSound.at(blockType));
         LOG_TRACE("break {0} at {1}", blockType, pos);
@@ -41,7 +41,7 @@ namespace Mc {
         if (GetBlockAt(pos) != Block::Type::AIR) {
             LOG_WARN("bad placing block math");
         }
-        SetBlockType(pos, blockType,true);
+        SetBlockType(pos, blockType, true);
         SoundManager::Play(BlockPlaceSound.at(blockType));
         LOG_TRACE("place {0} at {1}", blockType, pos);
     }
@@ -59,12 +59,9 @@ namespace Mc {
                       m_chunksData.contains(fPos) && m_chunksData.contains(bPos))) { continue; };
                 m_chunkGenerated.emplace(cPos);
 
-                auto snapshot = std::make_shared<ChunkSnapshot>();
-                snapshot->center = *m_chunksData.at(cPos);
-                snapshot->left = *m_chunksData.at(lPos);
-                snapshot->right = *m_chunksData.at(rPos);
-                snapshot->front = *m_chunksData.at(fPos);
-                snapshot->back = *m_chunksData.at(bPos);
+                auto snapshot = std::make_shared<ChunkSnapshot>(*m_chunksData.at(cPos), *m_chunksData.at(lPos),
+                                                                *m_chunksData.at(rPos), *m_chunksData.at(fPos),
+                                                                *m_chunksData.at(bPos));
                 snapshots.emplace_back(snapshot);
             }
             if (!snapshots.empty()) {

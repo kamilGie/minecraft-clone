@@ -15,7 +15,7 @@ namespace Mc::Server {
 
         void OnChunkLoaded(const ChunkPos &chunkPos, uint8_t playerId) override;
         void OnBlockChanged(int x, int y, int z, Mc::Block::Type newType, bool localPlayerChange = true) override {
-            m_networkChannel->SendPacket(BlockChange{{x,y,z},newType});
+            m_networkChannel->SendPacket(BlockChange{{x,y,z},newType}, Network::TARGET_BROADCAST);
         };
     };
 

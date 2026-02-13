@@ -83,7 +83,7 @@ namespace Mc::Network {
         LOG_INFO("connecting");
 
         ENetEvent event;
-        if (enet_host_service(m_host, &event, 0) > 0) {
+        if (enet_host_service(m_host, &event, 500) > 0) {
             if (event.type == ENET_EVENT_TYPE_CONNECT) {
                 LOG_INFO("client connected to the server");
             } else if (event.type == ENET_EVENT_TYPE_DISCONNECT) {
@@ -106,6 +106,7 @@ namespace Mc::Network {
     }
 
     void RemoteClientNetworkChannel::SendPacket(const Packet &packet, uint8_t targetId) {
+        m_buffer.clear();
         uint8_t packetId = static_cast<uint8_t>(packet.index());
         m_buffer.push_back(packetId);
         std::visit([&](auto &&arg) {
@@ -139,8 +140,7 @@ namespace Mc::Network {
 
                     uint8_t *payload = event.packet->data + 1;
                     const size_t payloadSize = event.packet->dataLength - 1;
-                    outPackets.emplace_back(deserializableTable[packetId](payload, payloadSize),
-                                            event.peer->incomingPeerID);
+                    outPackets.emplace_back(deserializableTable[packetId](payload, payloadSize));
 
                     enet_packet_destroy(event.packet);
                     break;
@@ -173,6 +173,7 @@ namespace Mc::Network {
     }
 
     void RemoteServerNetworkChannel::SendPacket(const Packet &packet, uint8_t targetId) {
+        m_buffer.clear();
         uint8_t packetId = static_cast<uint8_t>(packet.index());
         m_buffer.push_back(packetId);
         std::visit([&](auto &&arg) {
@@ -183,7 +184,11 @@ namespace Mc::Network {
         const ChannelType channel = ChannelLookup[packet.index()];
         ENetPacket *p = enet_packet_create(m_buffer.data(), m_buffer.size(),
                                            channel == ChannelType::LIGHT_NON_RELIABLE ? 0 : ENET_PACKET_FLAG_RELIABLE);
-        enet_peer_send(&m_host->peers[targetId], std::to_underlying(channel), p);
+        if (targetId == TARGET_BROADCAST) {
+            enet_host_broadcast(m_host, std::to_underlying(channel), p);
+        } else {
+            enet_peer_send(&m_host->peers[targetId], std::to_underlying(channel), p);
+        }
     }
 
     void RemoteServerNetworkChannel::ReceivePackets(std::vector<IncomingPacket> &outPackets) {

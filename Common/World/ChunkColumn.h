@@ -34,7 +34,19 @@ namespace Mc {
     };
 
     struct ChunkColumn {
-        ChunkPos pos{};
+        ChunkPos pos;
+
+        explicit ChunkColumn(ChunkPos pos) : pos(pos) {
+        };
+
+        //deep copy
+        ChunkColumn(const ChunkColumn &other);
+
+        ChunkColumn &operator=(const ChunkColumn &other);
+
+        ChunkColumn(ChunkColumn &&other) = default;
+
+        ChunkColumn &operator=(ChunkColumn &&other) = default;
 
         void SetBlockType(int x, int y, int z, Block::Type);
 
@@ -44,7 +56,6 @@ namespace Mc {
 
         uint8_t GetLight(int x, int y, int z) const;
 
-        std::array<std::shared_ptr<ChunkData>, CHUNK_HEIGHT/CHUNK_WIDTH> chunkData{};
+        std::array<std::shared_ptr<ChunkData>, CHUNK_HEIGHT / CHUNK_WIDTH> chunkData{};
     };
 }
-
