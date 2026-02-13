@@ -1,6 +1,5 @@
 #include "RemoteNetworkChannel.h"
 
-#include "Client/App/Source/Player.h"
 #include "Serialize/SerializeChunk.h"
 
 namespace {
@@ -44,6 +43,19 @@ namespace {
 
         return lookup;
     }();
+
+    template<class Variant, size_t... I>
+    consteval auto MakeDeserializableTable(std::index_sequence<I...>) {
+        return std::array{
+            +[](uint8_t *payload, const size_t size)-> Variant {
+                using T = std::variant_alternative_t<I, Variant>;
+                return Mc::Network::Serialize::Deserialize<T>(payload, size);
+            }...
+        };
+    }
+
+    constexpr auto deserializableTable = MakeDeserializableTable<Mc::Network::Packet>(
+        std::make_index_sequence<std::variant_size_v<Mc::Network::Packet> >{});
 }
 
 namespace Mc::Network {
@@ -97,16 +109,6 @@ namespace Mc::Network {
         ENetPacket *p = enet_packet_create(buffer.data(), buffer.size(),
                                            channel == ChannelType::LIGHT_NON_RELIABLE ? 0 : ENET_PACKET_FLAG_RELIABLE);
         enet_peer_send(m_peer, std::to_underlying(channel), p);
-
-        // if (auto player = std::get_if<Player>(&packet)) {
-        //     ENetPacket *packet = enet_packet_create(player, sizeof(*player), 0);
-        //     enet_peer_send(m_peer, std::to_underlying(ChannelType::LIGHT_NON_RELIABLE), packet);
-        //     enet_host_flush(m_host);
-        // } else if (auto block = std::get_if<BlockChange>(&packet)) {
-        //     ENetPacket *packet = enet_packet_create(block, sizeof(*block), ENET_PACKET_FLAG_RELIABLE);
-        //     enet_peer_send(m_peer, std::to_underlying(ChannelType::LIGHT_RELIABLE), packet);
-        //     enet_host_flush(m_host);
-        // }
     }
 
     void RemoteClientNetworkChannel::ReceivePackets(std::vector<IncomingPacket> &outPackets) {
@@ -121,29 +123,15 @@ namespace Mc::Network {
                         continue;
                     }
                     uint8_t packetId = event.packet->data[0];
+                    if (packetId >= deserializableTable.size()) {
+                        LOG_ERROR("PacketIt is not register");
+                        enet_packet_destroy(event.packet);
+                        continue;
+                    }
 
                     uint8_t *payload = event.packet->data + 1;
-                    size_t payloadSize = event.packet->dataLength - 1;
-
-                    switch (packetId) {
-                        case IndexOf_v<ChunkColumn, Packet>: {
-                            outPackets.emplace_back(Serialize::Deserialize<ChunkColumn>(payload, payloadSize));
-                            break;
-                        }
-                        case IndexOf_v<BlockChange, Packet>: {
-                            outPackets.emplace_back(Serialize::Deserialize<BlockChange>(payload, payloadSize));
-                            break;
-                        }
-                        case IndexOf_v<Player, Packet>: {
-                            outPackets.emplace_back(
-                                Serialize::Deserialize<Player>(payload, payloadSize)
-                            );
-                            break;
-                        }
-                        default:
-                            LOG_ERROR("Unknown packet ID received from server: {}", packetId);
-                            break;
-                    }
+                    const size_t payloadSize = event.packet->dataLength - 1;
+                    outPackets.emplace_back(deserializableTable[packetId](payload, payloadSize),event.peer->incomingPeerID);
 
                     enet_packet_destroy(event.packet);
                     break;
@@ -182,22 +170,6 @@ namespace Mc::Network {
         ENetPacket *p = enet_packet_create(buffer.data(), buffer.size(),
                                            channel == ChannelType::LIGHT_NON_RELIABLE ? 0 : ENET_PACKET_FLAG_RELIABLE);
         enet_peer_send(&m_host->peers[targetId], std::to_underlying(channel), p);
-
-        // if (auto chunkData = std::get_if<ChunkColumn>(&packet)) {
-        //     std::vector<uint8_t> buffer = Serialize::SerializeChunk(*chunkData);;
-        //     ENetPacket *packet = enet_packet_create(buffer.data(), buffer.size(), ENET_PACKET_FLAG_RELIABLE);
-        //     enet_peer_send(&m_host->peers[targetId], std::to_underlying(ChannelType::HEAVY_RELIABLE), packet);
-        // } else if (auto blockChange = std::get_if<BlockChange>(&packet)) {
-        //     ENetPacket *packet = enet_packet_create(blockChange, sizeof(*blockChange), ENET_PACKET_FLAG_RELIABLE);
-        //     for (size_t i = 0; i < m_host->peerCount; i++) {
-        //         ENetPeer *cuuPeer = &m_host->peers[i];
-        //         if (cuuPeer->state == ENET_PEER_STATE_CONNECTED) {
-        //             enet_peer_send(cuuPeer, std::to_underlying(ChannelType::LIGHT_RELIABLE), packet);
-        //             LOG_INFO("send block packet {} on chanel {}", packet->dataLength, targetId);
-        //             enet_host_flush(m_host);
-        //         }
-        //     }
-        // }
     }
 
     void RemoteServerNetworkChannel::ReceivePackets(std::vector<IncomingPacket> &outPackets) {
@@ -218,29 +190,15 @@ namespace Mc::Network {
                         continue;
                     }
                     uint8_t packetId = event.packet->data[0];
+                    if (packetId >= deserializableTable.size()) {
+                        LOG_ERROR("PacketIt is not register");
+                        enet_packet_destroy(event.packet);
+                        continue;
+                    }
 
                     uint8_t *payload = event.packet->data + 1;
-                    size_t payloadSize = event.packet->dataLength - 1;
-
-                    switch (packetId) {
-                        case IndexOf_v<ChunkColumn, Packet>: {
-                            outPackets.emplace_back(Serialize::Deserialize<ChunkColumn>(payload, payloadSize));
-                            break;
-                        }
-                        case IndexOf_v<BlockChange, Packet>: {
-                            outPackets.emplace_back(Serialize::Deserialize<BlockChange>(payload, payloadSize));
-                            break;
-                        }
-                        case IndexOf_v<Player, Packet>: {
-                            outPackets.emplace_back(
-                                Serialize::Deserialize<Player>(payload, payloadSize)
-                            );
-                            break;
-                        }
-                        default:
-                            LOG_ERROR("Unknown packet ID received from server: {}", packetId);
-                            break;
-                    }
+                    const size_t payloadSize = event.packet->dataLength - 1;
+                    outPackets.emplace_back(deserializableTable[packetId](payload, payloadSize),event.peer->incomingPeerID);
 
                     enet_packet_destroy(event.packet);
                     break;
@@ -249,7 +207,7 @@ namespace Mc::Network {
                     outPackets.emplace_back(IncomingPacket{
                         Packet{NetworkEvents::PlayerDisconnected}, static_cast<uint8_t>(event.peer->incomingPeerID)
                     });
-                    printf("disconnected\n");
+                    LOG_INFO("Player Disconnected from server");
                     break;
             }
         }
