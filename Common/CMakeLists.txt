@@ -5,6 +5,8 @@
 set(SOURCES
         ${VENDOR_DIR}/SimplexNoise/SimplexNoise.cpp
         ${VENDOR_DIR}/SimplexNoise/SimplexNoise.h
+        ${VENDOR_DIR}/lz4/lz4.h
+        ${VENDOR_DIR}/lz4/lz4.c
         Log/Log.cpp
         Log/Log.h
         Log/LogFormatters.h
@@ -28,21 +30,24 @@ add_library(Common STATIC
         Network/RemoteNetworkChannel.h
         Network/RemoteNetworkChannel.cpp
         Network/LocalNetworkChannel.cpp
-        Network/LocalNetworkChannel.h)
+        Network/LocalNetworkChannel.h
+        Network/SerializeChunk.h
+        Network/Seralize.h)
 
 target_sources(Common PRIVATE ${SOURCES})
 
 target_link_libraries(Common PUBLIC glm::glm)
 target_link_libraries(Common PUBLIC spdlog::spdlog)
 target_link_libraries(Common PUBLIC enet::enet_static)
-if(WIN32)
-    target_link_libraries(Common PUBLIC ws2_32 winmm)
-endif()
 target_link_libraries(Common PUBLIC Boost::asio)
 target_link_libraries(Common PUBLIC Boost::heap)
 target_include_directories(Common PUBLIC "${VENDOR_DIR}/magic_enum")
 target_include_directories(Common PUBLIC "${VENDOR_DIR}/SimplexNoise")
+target_include_directories(Common PUBLIC "${VENDOR_DIR}/lz4")
 
+if(WIN32)
+    target_link_libraries(Common PUBLIC ws2_32 winmm)
+endif()
 if (MSVC)
     target_compile_options(Common PUBLIC $<$<COMPILE_LANGUAGE:CXX>:/Zc:preprocessor>)
 endif ()

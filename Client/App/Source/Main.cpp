@@ -11,7 +11,7 @@ int main() {
     appSpec.WindowSpec.Height = Mc::WINDOW_HEIGHT;
 
     Mc::GameSpecification gameSpec;
-    gameSpec.sessionType=Mc::SessionType::Singleplayer;
+    gameSpec.sessionType=Mc::SessionType::Multiplayer;
 
     Core::Application application(appSpec);
     application.PushLayer<Mc::GameLayer>(gameSpec);

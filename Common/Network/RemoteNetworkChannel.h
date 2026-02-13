@@ -28,6 +28,7 @@ namespace Mc::Network {
         void BrodcastToAll(ENetPacket *packet) const;
 
     public:
+
         void SendPacket(const Packet &packet, uint8_t targetId = TARGET_DEFAULT) override;
 
         void ReceivePackets(std::vector<IncomingPacket> &outPackets) override;

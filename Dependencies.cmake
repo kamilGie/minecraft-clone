@@ -121,7 +121,7 @@ if (NOT Boost_FOUND)
     endif ()
 endif ()
 
-# spdlog
+# enet
 find_package(enet 2.6.5 QUIET)
 if (NOT enet_FOUND)
     FetchContent_Declare(
@@ -135,4 +135,3 @@ if (NOT enet_FOUND)
         FetchContent_MakeAvailable(enet)
     endif ()
 endif ()
-

@@ -1,4 +1,5 @@
 #include "RemoteNetworkChannel.h"
+#include "SerializeChunk.h"
 
 namespace {
     enum class ChannelType : uint8_t {
@@ -64,11 +65,11 @@ namespace Mc::Network {
         while (enet_host_service(m_host, &event, 0) > 0) {
             switch (event.type) {
                 case ENET_EVENT_TYPE_RECEIVE: {
-                    if (event.packet->dataLength > 10000) {
-                        const auto newChunk = reinterpret_cast<ChunkColumn *>(event.packet->data);
-                        outPackets.emplace_back(*newChunk);
+                    if (event.channelID == std::to_underlying(ChannelType::HEAVY_RELIABLE)) {
+                        outPackets.emplace_back(Serialize::DeserializeChunk(event.packet->data, event.packet->dataLength));
                     } else {
-                        LOG_INFO("get packet length {} on chanel {}. Data block change: \n", event.packet->dataLength, event.channelID);
+                        LOG_INFO("get packet length {} on chanel {}. Data block change: \n", event.packet->dataLength,
+                                 event.channelID);
                         const auto blockChange = reinterpret_cast<BlockChange *>(event.packet->data);
                         outPackets.emplace_back(*blockChange);
                     }
@@ -106,7 +107,8 @@ namespace Mc::Network {
 
     void RemoteServerNetworkChannel::SendPacket(const Packet &packet, uint8_t targetId) {
         if (auto chunkData = std::get_if<ChunkColumn>(&packet)) {
-            ENetPacket *packet = enet_packet_create(chunkData, sizeof(*chunkData), ENET_PACKET_FLAG_RELIABLE);
+            std::vector<uint8_t> buffer = Serialize::SerializeChunk(*chunkData);;
+            ENetPacket *packet = enet_packet_create(buffer.data(), buffer.size(), ENET_PACKET_FLAG_RELIABLE);
             enet_peer_send(&m_host->peers[targetId], std::to_underlying(ChannelType::HEAVY_RELIABLE), packet);
         } else if (auto blockChange = std::get_if<BlockChange>(&packet)) {
             ENetPacket *packet = enet_packet_create(blockChange, sizeof(*blockChange), ENET_PACKET_FLAG_RELIABLE);
@@ -136,7 +138,8 @@ namespace Mc::Network {
                     if (event.packet->dataLength == 16) {
                         const auto newPos = *reinterpret_cast<BlockChange *>(event.packet->data);
                         outPackets.emplace_back(BlockChange{newPos}, event.peer->incomingPeerID);
-                        LOG_INFO("get packet block chagne {} on chanel {}. Data\n", event.packet->dataLength, event.channelID);
+                        LOG_INFO("get packet block chagne {} on chanel {}. Data\n", event.packet->dataLength,
+                                 event.channelID);
                     } else {
                         const auto newPos = *reinterpret_cast<Player *>(event.packet->data);
                         outPackets.emplace_back(Player{newPos}, event.peer->incomingPeerID);
