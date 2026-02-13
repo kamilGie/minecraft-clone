@@ -33,7 +33,7 @@ namespace {
     template<typename T, typename Variant>
     constexpr size_t IndexOf_v = IndexOf<T, Variant>::value;
 
-    constexpr std::array<ChannelType, std::variant_size_v<Mc::Network::Packet> > ChanelLookup = [] {
+    constexpr std::array<ChannelType, std::variant_size_v<Mc::Network::Packet> > ChannelLookup = [] {
         std::array<ChannelType, std::variant_size_v<Mc::Network::Packet> > lookup{};
         lookup.fill(ChannelType::LIGHT_RELIABLE);
 
@@ -83,7 +83,7 @@ namespace Mc::Network {
         LOG_INFO("connecting");
 
         ENetEvent event;
-        if (enet_host_service(m_host, &event, 500) > 0) {
+        if (enet_host_service(m_host, &event, 0) > 0) {
             if (event.type == ENET_EVENT_TYPE_CONNECT) {
                 LOG_INFO("client connected to the server");
             } else if (event.type == ENET_EVENT_TYPE_DISCONNECT) {
@@ -96,17 +96,25 @@ namespace Mc::Network {
         }
     }
 
+    RemoteClientNetworkChannel::~RemoteClientNetworkChannel() {
+        if (m_peer) {
+            enet_peer_disconnect_now(m_peer, 0);
+        }
+        if (m_host) {
+            enet_host_destroy(m_host);
+        }
+    }
+
     void RemoteClientNetworkChannel::SendPacket(const Packet &packet, uint8_t targetId) {
-        std::vector<uint8_t> buffer;
         uint8_t packetId = static_cast<uint8_t>(packet.index());
-        buffer.push_back(packetId);
-        std::visit([&buffer](auto &&arg) {
+        m_buffer.push_back(packetId);
+        std::visit([&](auto &&arg) {
             auto serialized = Serialize::Serialize(arg);
-            buffer.insert(buffer.end(), serialized.begin(), serialized.end());
+            m_buffer.insert(m_buffer.end(), serialized.begin(), serialized.end());
         }, packet);
 
-        const ChannelType channel = ChanelLookup[packet.index()];
-        ENetPacket *p = enet_packet_create(buffer.data(), buffer.size(),
+        const ChannelType channel = ChannelLookup[packet.index()];
+        ENetPacket *p = enet_packet_create(m_buffer.data(), m_buffer.size(),
                                            channel == ChannelType::LIGHT_NON_RELIABLE ? 0 : ENET_PACKET_FLAG_RELIABLE);
         enet_peer_send(m_peer, std::to_underlying(channel), p);
     }
@@ -131,7 +139,8 @@ namespace Mc::Network {
 
                     uint8_t *payload = event.packet->data + 1;
                     const size_t payloadSize = event.packet->dataLength - 1;
-                    outPackets.emplace_back(deserializableTable[packetId](payload, payloadSize),event.peer->incomingPeerID);
+                    outPackets.emplace_back(deserializableTable[packetId](payload, payloadSize),
+                                            event.peer->incomingPeerID);
 
                     enet_packet_destroy(event.packet);
                     break;
@@ -157,17 +166,22 @@ namespace Mc::Network {
         }
     }
 
+    RemoteServerNetworkChannel::~RemoteServerNetworkChannel() {
+        if (m_host) {
+            enet_host_destroy(m_host);
+        }
+    }
+
     void RemoteServerNetworkChannel::SendPacket(const Packet &packet, uint8_t targetId) {
-        std::vector<uint8_t> buffer;
         uint8_t packetId = static_cast<uint8_t>(packet.index());
-        buffer.push_back(packetId);
-        std::visit([&buffer](auto &&arg) {
+        m_buffer.push_back(packetId);
+        std::visit([&](auto &&arg) {
             auto serialized = Serialize::Serialize(arg);
-            buffer.insert(buffer.end(), serialized.begin(), serialized.end());
+            m_buffer.insert(m_buffer.end(), serialized.begin(), serialized.end());
         }, packet);
 
-        const ChannelType channel = ChanelLookup[packet.index()];
-        ENetPacket *p = enet_packet_create(buffer.data(), buffer.size(),
+        const ChannelType channel = ChannelLookup[packet.index()];
+        ENetPacket *p = enet_packet_create(m_buffer.data(), m_buffer.size(),
                                            channel == ChannelType::LIGHT_NON_RELIABLE ? 0 : ENET_PACKET_FLAG_RELIABLE);
         enet_peer_send(&m_host->peers[targetId], std::to_underlying(channel), p);
     }
@@ -198,7 +212,8 @@ namespace Mc::Network {
 
                     uint8_t *payload = event.packet->data + 1;
                     const size_t payloadSize = event.packet->dataLength - 1;
-                    outPackets.emplace_back(deserializableTable[packetId](payload, payloadSize),event.peer->incomingPeerID);
+                    outPackets.emplace_back(deserializableTable[packetId](payload, payloadSize),
+                                            event.peer->incomingPeerID);
 
                     enet_packet_destroy(event.packet);
                     break;
