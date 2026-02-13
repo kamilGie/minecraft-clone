@@ -2,11 +2,13 @@
 #include <iostream>
 
 #include "Common/World/ChunkColumn.h"
-#include "Seralize.h"
-#include <lz4.h>
+#include "Serialize.h"
+
+#include "Compress.h"
 
 namespace Mc::Network::Serialize {
-    inline std::vector<uint8_t> SerializeChunk(const ChunkColumn &chunkColumn) {
+    template<>
+    inline std::vector<uint8_t> Serialize(const ChunkColumn &chunkColumn) {
         PacketBuffer buffer;
         AppendValue(buffer, chunkColumn.pos.x);
         AppendValue(buffer, chunkColumn.pos.z);
@@ -29,44 +31,15 @@ namespace Mc::Network::Serialize {
             }
         }
 
-        int originalSize = static_cast<int>(buffer.size());
-
-        int maxCompressedSize = LZ4_compressBound(originalSize);
-        std::vector<uint8_t> packet(sizeof(int) + maxCompressedSize);
-        std::memcpy(packet.data(), &originalSize, sizeof(int));
-
-        int compressedSize = LZ4_compress_default(
-            reinterpret_cast<const char *>(buffer.data()),
-            reinterpret_cast<char *>(packet.data() + sizeof(int)),
-            originalSize,
-            maxCompressedSize
-        );
-
-        packet.resize(sizeof(int) + compressedSize);
-        return packet;
+        return Compress(buffer);
     }
 
-    inline ChunkColumn DeserializeChunk(uint8_t *rawBuffer, size_t packetSize) {
+    template<>
+    inline ChunkColumn Deserialize(uint8_t *rawBuffer, size_t packetSize) {
         ChunkColumn chunkColumn{};
+        std::vector data{Decompress(rawBuffer,packetSize)};
 
-        int originalSize;
-        std::memcpy(&originalSize, rawBuffer, sizeof(int));
-
-        std::vector<uint8_t> data(originalSize);
-
-        int result = LZ4_decompress_safe(
-            reinterpret_cast<const char*>(rawBuffer + sizeof(int)),
-            reinterpret_cast<char*>(data.data()),
-            static_cast<int>(packetSize - sizeof(int)),
-            originalSize
-        );
-
-        if (result < 0) {
-            std::cerr << "Blad dekompresji LZ4!" << std::endl;
-            return chunkColumn;
-        }
-
-        const uint8_t *ptr = data.data();
+        uint8_t *ptr = data.data();
         chunkColumn.pos.x = ReadValue<int>(ptr);
         chunkColumn.pos.z = ReadValue<int>(ptr);
         uint16_t sectionMask = ReadValue<uint16_t>(ptr);

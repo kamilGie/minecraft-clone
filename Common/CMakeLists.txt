@@ -31,8 +31,9 @@ add_library(Common STATIC
         Network/RemoteNetworkChannel.cpp
         Network/LocalNetworkChannel.cpp
         Network/LocalNetworkChannel.h
-        Network/SerializeChunk.h
-        Network/Seralize.h)
+        Network/Serialize/SerializeChunk.h
+        Network/Serialize/Serialize.h
+        Network/Serialize/Compress.h)
 
 target_sources(Common PRIVATE ${SOURCES})
 
