@@ -16,7 +16,7 @@ jobs:
         include:
           - os: windows-2022
             preset: windows-release
-          - os: macos-14
+          - os: macos-15
             preset: macos-release
 
     steps:
@@ -33,7 +33,7 @@ jobs:
       - name: Install Dependencies (Windows)
         if: runner.os == 'Windows'
         run: |
-          python -m pip install jinja2
+          python -m pip install jinja2  --break-system-packages
 
       - name: Configure CMake
         run: cmake --preset ${{ matrix.preset }}
