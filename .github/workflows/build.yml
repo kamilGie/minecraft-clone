@@ -1,0 +1,42 @@
+name: Build Game
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+
+jobs:
+  build-windows:
+    name: Build Windows Debug
+    runs-on: windows-2022
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v3
+
+      - name: Setup MSVC Environment
+        uses: microsoft/setup-msbuild@v1
+
+      - name: Configure CMake
+        run: cmake --preset windows-debug
+
+      - name: Build
+        run: cmake --build build/windows-debug --config Debug
+
+  build-macos:
+    name: Build macOS Debug
+    runs-on: macos-14
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v3
+
+      - name: Install Ninja
+        run: brew install ninja
+
+      - name: Configure CMake
+        run: cmake --preset macos-debug
+
+      - name: Build
+        run: cmake --build build/macos-debug
