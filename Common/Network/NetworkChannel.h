@@ -9,7 +9,18 @@ namespace Mc::Network {
     public:
         virtual ~NetworkChannel() = default;
 
-        virtual void SendPacket(const Packet &packet, uint8_t targetId = TARGET_DEFAULT) =0;
+        virtual void SendPacket(const Packet &packet) =0;
+
+        virtual void ReceivePackets(std::vector<Packet> &outPackets) = 0;
+    };
+
+
+    class ServerNetworkChannel {
+    public:
+        virtual ~ServerNetworkChannel() = default;
+
+        virtual void SendPacket(const Packet &packet, std::vector<uint8_t> targetsID ) =0;
+        virtual void SendPacket(const Packet &packet) =0;
 
         virtual void ReceivePackets(std::vector<IncomingPacket> &outPackets) = 0;
     };

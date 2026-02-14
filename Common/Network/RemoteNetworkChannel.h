@@ -14,12 +14,12 @@ namespace Mc::Network {
         RemoteClientNetworkChannel();
         ~RemoteClientNetworkChannel() override;
 
-        void SendPacket(const Packet &packet, uint8_t targetId = TARGET_DEFAULT) override;
+        void SendPacket(const Packet &packet ) override;
 
-        void ReceivePackets(std::vector<IncomingPacket> &outPackets) override;
+        void ReceivePackets(std::vector<Packet> &outPackets) override;
     };
 
-    class RemoteServerNetworkChannel : public NetworkChannel {
+    class RemoteServerNetworkChannel : public ServerNetworkChannel {
         ENetHost *m_host;
         ENetAddress m_address{};
         std::vector<uint8_t> m_buffer;
@@ -28,7 +28,8 @@ namespace Mc::Network {
         RemoteServerNetworkChannel();
         ~RemoteServerNetworkChannel() override;
 
-        void SendPacket(const Packet &packet, uint8_t targetId = TARGET_DEFAULT) override;
+        void SendPacket(const Packet &packet, std::vector<uint8_t>) override;
+        void SendPacket(const Packet &packet ) override;
 
         void ReceivePackets(std::vector<IncomingPacket> &outPackets) override;
     };

@@ -25,7 +25,7 @@ namespace Mc::Server {
 
     private:
 
-        std::unique_ptr<Network::NetworkChannel> m_networkChannel;
+        std::unique_ptr<Network::ServerNetworkChannel> m_networkChannel;
         std::unique_ptr<ServerSpecification> m_spec;
         std::stop_token m_st;
         ServerWorld m_world;

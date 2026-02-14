@@ -8,15 +8,15 @@ namespace Mc::Server {
     struct ServerSpecification {
         virtual ~ServerSpecification()=default;
 
-        virtual std::unique_ptr<Network::NetworkChannel> CreateServerChannel()=0;
+        virtual std::unique_ptr<Network::ServerNetworkChannel> CreateServerChannel()=0;
 
         int seed{};
     };
 
     struct LocalServerSpecification : ServerSpecification {
 
-        std::unique_ptr<Network::NetworkChannel> CreateServerChannel() override {
-            return std::make_unique<Network::LocalNetworkChannel>(qToClient, qToServer);
+        std::unique_ptr<Network::ServerNetworkChannel> CreateServerChannel() override {
+            return std::make_unique<Network::LocalServerNetworkChannel>(qToClient, qToServer);
         };
 
         std::unique_ptr<Network::NetworkChannel> CreateClientChannel() {
@@ -30,7 +30,7 @@ namespace Mc::Server {
 
 
     struct RemoteSpecification : ServerSpecification {
-        std::unique_ptr<Network::NetworkChannel> CreateServerChannel() override {
+        std::unique_ptr<Network::ServerNetworkChannel> CreateServerChannel() override {
             LOG_ERROR("remote not implemented yet");
             return std::make_unique<Network::RemoteServerNetworkChannel>();
         };

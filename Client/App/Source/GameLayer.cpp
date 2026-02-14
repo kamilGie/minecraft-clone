@@ -22,8 +22,7 @@
 namespace Mc {
     GameLayer::GameLayer(const GameSpecification spec) {
         InitAudioDevice();
-        if (spec.sessionType == SessionType::Singleplayer)
-        {
+        if (spec.sessionType == SessionType::Singleplayer) {
             auto serverSpec = std::make_unique<Server::LocalServerSpecification>();
             serverSpec->seed = 2;
             m_networkChannel = serverSpec->CreateClientChannel();
@@ -32,8 +31,7 @@ namespace Mc {
                 StartServer(std::move(spec), st);
             });
             m_networkChannel->SendPacket(Network::NetworkEvents::PlayerConnected);
-        }
-        else {
+        } else {
             m_networkChannel = std::make_unique<Network::RemoteClientNetworkChannel>();
             m_world.AddListener<NetworkClientWorldListener>(m_networkChannel.get());
         }
@@ -57,18 +55,18 @@ namespace Mc {
             m_player.Update(deltaTime, m_world);
 
             m_packetTimer += deltaTime;
-            if (m_packetTimer>0.05f) {
+            if (m_packetTimer > 0.05f) {
                 m_networkChannel->SendPacket(m_player.GetPacket());
                 m_packetTimer = 0.0f;
+            }
         }
-    }
-        std::vector<Network::IncomingPacket> m_packets;
+        std::vector<Network::Packet> m_packets;
         m_networkChannel->ReceivePackets(m_packets);
         for (auto &packet: m_packets) {
             LOG_INFO("client: recived packet ");
-            if (auto chunkData = std::get_if<ChunkColumn>(&packet.packet)) {
+            if (auto chunkData = std::get_if<ChunkColumn>(&packet)) {
                 m_world.chunksData()[chunkData->pos] = std::make_shared<ChunkColumn>(*chunkData);
-            } else if (auto blockChage = std::get_if<BlockChange>(&packet.packet)) {
+            } else if (auto blockChage = std::get_if<BlockChange>(&packet)) {
                 m_world.SetBlockType(blockChage->pos, blockChage->newType);
             }
         }
