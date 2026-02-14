@@ -1,50 +1,39 @@
-name: Build Game
+name: Build
 
 on:
   push:
-    branches: [ master, workflows ]
+    branches: [ "main", "develop", "workflows" ]
   pull_request:
-    branches: [ master ]
+    branches: [ "main" ]
 
 jobs:
-  build-windows:
-    runs-on: windows-2022
+  build:
+    name: Build on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            preset: windows-release
+          - os: macos-14
+            preset: macos-release
 
     steps:
-      - uses: actions/checkout@v3
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
-      - name: Setup MSVC
-        uses: microsoft/setup-msbuild@v1
+      - name: Setup CMake
+        uses: jwlawrence/cmake-action@v1.4.1
 
-      - name: Install Python dependencies
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install jinja2
-
-      - name: Configure CMake
-        run: cmake --preset windows-debug
-
-      - name: Build
-        run: cmake --build build/windows-debug --config Debug
-
-  build-macos:
-    name: Build macOS Debug
-    runs-on: macos-14
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v3
-
-      - name: Install Ninja
+      - name: Install Ninja (macOS only)
+        if: runner.os == 'macOS'
         run: brew install ninja
 
-      - name: Install Python dependencies
-        run: |
-          python3 -m pip install --upgrade pip
-          python3 -m pip install jinja2
-
       - name: Configure CMake
-        run: cmake --preset macos-debug
+        run: cmake --preset ${{ matrix.preset }}
 
       - name: Build
-        run: cmake --build build/macos-debug
+        run: cmake --build --preset ${{ matrix.preset }}
