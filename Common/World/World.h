@@ -15,10 +15,6 @@ namespace Mc {
         ChunkColumn left, right, front, back;
     };
 
-    struct BlockChange {
-        glm::vec3 pos;
-        Block::Type newType;
-    };
 
     struct ChunkUpdateTask {
         ChunkPos pos;

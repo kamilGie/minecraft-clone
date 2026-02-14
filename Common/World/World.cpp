@@ -3,6 +3,7 @@
 #include "Common/Ligth.h"
 #include "Common/Utils/PositionTo.h"
 #include "WorldListener.h"
+#include "Common/Network/NetworkTypes.h"
 
 namespace {
     int fast_mod(const int x) {
@@ -37,14 +38,15 @@ namespace Mc {
                 it->second->SetBlockType(x, y, z, newType);
             }
         }
-        auto dirtyChunksPos = LightUpdateAfterBlockChange(m_chunksData, {position, newType});
+        BlockChange blockChange{position, newType};
+        auto dirtyChunksPos = LightUpdateAfterBlockChange(m_chunksData, blockChange);
 
         for (auto dirtyChunkPos: dirtyChunksPos) {
             m_dirtyChunks.insert(dirtyChunkPos);
         }
 
         for (auto &listener: m_listeners) {
-            listener->OnBlockChanged(position.x, position.y, position.z, newType,localPlayerSet);
+            listener->OnBlockChanged(blockChange, localPlayerSet ? LOCAL_PLAYER_ID : SERVER_ID);
         }
     }
 

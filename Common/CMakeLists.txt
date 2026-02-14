@@ -33,7 +33,8 @@ add_library(Common STATIC
         Network/LocalNetworkChannel.h
         Network/Serialize/SerializeChunk.h
         Network/Serialize/Serialize.h
-        Network/Serialize/Compress.h)
+        Network/Serialize/Compress.h
+        World/BlockChange.h)
 
 target_sources(Common PRIVATE ${SOURCES})
 

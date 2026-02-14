@@ -16,12 +16,9 @@ namespace Mc::Network {
 
     using Packet = std::variant<NetworkEvents ,Player,ChunkColumn,BlockChange>;
 
-    constexpr uint8_t TARGET_BROADCAST = -1;
-    constexpr uint8_t TARGET_DEFAULT = 0;
-    constexpr uint8_t SINGLE_PLAYER_ID = 0;
     struct IncomingPacket {
         Packet packet;
-        uint8_t targetId=TARGET_DEFAULT;
+        uint8_t targetId;
     };
 }
 

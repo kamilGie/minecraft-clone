@@ -4,19 +4,21 @@
 #include "Common/World/WorldListener.h"
 #include "Common/World/World.h"
 
-namespace Mc{
+namespace Mc {
     class NetworkClientWorldListener : public WorldListener {
         Network::NetworkChannel *m_networkChannel;
 
     public:
-        explicit NetworkClientWorldListener( Network::NetworkChannel *networkChannel) : m_networkChannel(networkChannel) {};
+        explicit
+        NetworkClientWorldListener(Network::NetworkChannel *networkChannel) : m_networkChannel(networkChannel) {
+        };
 
-        void OnBlockChanged(int x, int y, int z, Mc::Block::Type, bool localPlayerChange = true) override;
+        void OnBlockChanged(BlockChange blockChange, uint8_t playerId = LOCAL_PLAYER_ID) override;
     };
 
-    inline void NetworkClientWorldListener::OnBlockChanged(int x, int y, int z, Mc::Block::Type newType, const bool localPlayerChange) {
-        if (localPlayerChange) {
-            m_networkChannel->SendPacket(BlockChange({x, y, z}, newType));
+    inline void NetworkClientWorldListener::OnBlockChanged(BlockChange blockChange, const uint8_t playerId) {
+        if (playerId == LOCAL_PLAYER_ID) {
+            m_networkChannel->SendPacket(blockChange);
         }
     }
 }
