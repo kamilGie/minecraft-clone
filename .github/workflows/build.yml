@@ -16,7 +16,7 @@ jobs:
         include:
           - os: windows-2022
             preset: windows-release
-          - os: macos-15
+          - os: macos-25
             preset: macos-release
 
     steps:
