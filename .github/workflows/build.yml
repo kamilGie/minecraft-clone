@@ -1,8 +1,8 @@
-name: Build
+name: Build and Test Game
 
 on:
   push:
-    branches: [ "main", "develop", "workflows" ]
+    branches: [ "main", "develop" , "workflows" ]
   pull_request:
     branches: [ "main" ]
 
@@ -25,10 +25,7 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Setup CMake
-        uses: jwlawrence/cmake-action@v1.4.1
-
-      - name: Install Ninja (macOS only)
+      - name: Install Ninja (macOS)
         if: runner.os == 'macOS'
         run: brew install ninja
 
