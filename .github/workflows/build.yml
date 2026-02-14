@@ -2,7 +2,7 @@ name: Build Game
 
 on:
   push:
-    branches: [ master ]
+    branches: [ master, workflows ]
   pull_request:
     branches: [ master ]
 
