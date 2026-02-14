@@ -35,6 +35,11 @@ jobs:
       - name: Install Ninja
         run: brew install ninja
 
+      - name: Install Python dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install jinja2
+
       - name: Configure CMake
         run: cmake --preset macos-debug
 
