@@ -172,7 +172,7 @@ namespace Mc::Network {
         }
     }
 
-    void RemoteServerNetworkChannel::SendPacket(const Packet &packet, std::vector<uint8_t> targetsID) {
+    void RemoteServerNetworkChannel::SendPacket(const Packet &packet,const std::vector<uint8_t>& targetsID) {
         if (targetsID.empty()) return;
         m_buffer.clear();
         uint8_t packetId = static_cast<uint8_t>(packet.index());

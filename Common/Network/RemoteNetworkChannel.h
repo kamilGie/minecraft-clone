@@ -28,7 +28,7 @@ namespace Mc::Network {
         RemoteServerNetworkChannel();
         ~RemoteServerNetworkChannel() override;
 
-        void SendPacket(const Packet &packet, std::vector<uint8_t>) override;
+        void SendPacket(const Packet &packet,const std::vector<uint8_t>& targetsID) override;
         void SendPacket(const Packet &packet ) override;
 
         void ReceivePackets(std::vector<IncomingPacket> &outPackets) override;

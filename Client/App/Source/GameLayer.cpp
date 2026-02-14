@@ -60,7 +60,7 @@ namespace Mc {
                 m_packetTimer = 0.0f;
             }
         }
-        std::vector<Network::Packet> m_packets;
+
         m_networkChannel->ReceivePackets(m_packets);
         for (auto &packet: m_packets) {
             LOG_INFO("client: recived packet ");

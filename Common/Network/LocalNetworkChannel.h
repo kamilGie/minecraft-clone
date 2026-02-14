@@ -24,7 +24,7 @@ namespace Mc::Network {
         LocalServerNetworkChannel(std::shared_ptr<AsyncQueue<Packet> > sendQueue,
                                   std::shared_ptr<AsyncQueue<Packet> > receiveQueue);
 
-        void SendPacket(const Packet &packet, std::vector<uint8_t> targets) override;
+        void SendPacket(const Packet &packet,const std::vector<uint8_t>& targets) override;
 
         void SendPacket(const Packet &packet) override;
 

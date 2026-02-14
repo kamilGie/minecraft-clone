@@ -23,7 +23,7 @@ Mc::Network::LocalServerNetworkChannel::LocalServerNetworkChannel(std::shared_pt
     m_receiveQueue(receiveQueue) {
 }
 
-void Mc::Network::LocalServerNetworkChannel::SendPacket(const Packet &packet, std::vector<uint8_t> targets) {
+void Mc::Network::LocalServerNetworkChannel::SendPacket(const Packet &packet,const std::vector<uint8_t>& targets) {
     if (!targets.empty()) {
         m_sendQueue->Push(packet);
     }

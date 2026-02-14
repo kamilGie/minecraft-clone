@@ -70,6 +70,7 @@ namespace Mc {
         Shader shaderOutline;
         Player m_player;
         float m_packetTimer = 0.0f;
+        std::vector<Network::Packet> m_packets;
 
         Texture texture{RESOURCES_PATH "textureAtlas.png"};
     };
