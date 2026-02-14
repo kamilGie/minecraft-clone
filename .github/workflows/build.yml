@@ -28,8 +28,7 @@ jobs:
       - name: Install Dependencies (macOS)
         if: runner.os == 'macOS'
         run: |
-          brew install ninja
-          python3 -m pip install jinja2
+          python3 -m pip install jinja2 --break-system-packages
 
       - name: Install Dependencies (Windows)
         if: runner.os == 'Windows'
