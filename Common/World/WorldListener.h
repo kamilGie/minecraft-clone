@@ -3,7 +3,6 @@
 
 
 namespace Mc {
-    constexpr int16_t LOCAL_PLAYER_ID = 0;
     constexpr int16_t SERVER_ID = 255;
 
     struct ChunkPos;
@@ -13,13 +12,13 @@ namespace Mc {
     public:
         virtual ~WorldListener() = default;
 
-        virtual void OnBlockChanged(BlockChange blockChange, uint8_t playerId=LOCAL_PLAYER_ID) {
+        virtual void OnBlockChanged(BlockChange blockChange, std::optional<uint8_t> playerId = std::nullopt) {
         }
 
-        virtual void OnChunkLoaded(const ChunkPos &chunkPos, uint8_t playerId=LOCAL_PLAYER_ID) {
+        virtual void OnChunkLoaded(const ChunkPos &chunkPos, std::optional<uint8_t> playerId = std::nullopt) {
         }
 
-        virtual void OnChunkUnloaded(const ChunkPos &chunkPos, uint8_t playerId=LOCAL_PLAYER_ID) {
+        virtual void OnChunkUnloaded(const ChunkPos &chunkPos, std::optional<uint8_t> playerId = std::nullopt) {
         }
 
         void SetWorld(World *world) { m_world = world; };

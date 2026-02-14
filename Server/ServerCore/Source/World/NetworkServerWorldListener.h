@@ -16,9 +16,9 @@ namespace Mc::Server {
             networkChannel), m_remotePlayers(remotePlayer) {
         }
 
-        void OnChunkLoaded(const ChunkPos &chunkPos, uint8_t playerId) override;
+        void OnChunkLoaded(const ChunkPos &chunkPos, std::optional<uint8_t> playerId) override;
 
-        void OnBlockChanged(BlockChange blockChange, uint8_t playerId) override {
+        void OnBlockChanged(BlockChange blockChange, std::optional<uint8_t> playerId) override {
             std::vector<uint8_t> playersIDtoSend{};
             auto chunkPos = PositionToChunkPos(blockChange.pos);
             for (const auto &remotePlayer: *m_remotePlayers) {
@@ -30,8 +30,9 @@ namespace Mc::Server {
         }
     };
 
-    inline void NetworkServerWorldListener::OnChunkLoaded(const ChunkPos &chunkPos, uint8_t playerId) {
-        m_remotePlayers->at(playerId).get()->chunksLoaded.insert(chunkPos);
-        m_networkChannel->SendPacket(*m_world->GetChunkData(chunkPos), {playerId});
+    inline void NetworkServerWorldListener::OnChunkLoaded(const ChunkPos &chunkPos, std::optional<uint8_t> playerId) {
+        assert(playerId.has_value());
+        m_remotePlayers->at(playerId.value()).get()->chunksLoaded.insert(chunkPos);
+        m_networkChannel->SendPacket(*m_world->GetChunkData(chunkPos), {playerId.value()});
     }
 }

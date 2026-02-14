@@ -26,8 +26,8 @@ namespace Mc {
     }
 
 
-    void World::SetBlockType(const glm::vec3 position, const Block::Type newType, bool localPlayerSet) {
-        ChunkPos chunkPos = PositionToChunkPos(position); {
+    void World::SetBlockType(const glm::vec3 position, const Block::Type newType, std::optional<uint8_t> playerId) { {
+            ChunkPos chunkPos = PositionToChunkPos(position);
             int x = fast_mod(static_cast<int>(std::floor(position.x)));
             int z = fast_mod(static_cast<int>(std::floor(position.z)));
             int y = static_cast<int>(position.y);
@@ -46,7 +46,7 @@ namespace Mc {
         }
 
         for (auto &listener: m_listeners) {
-            listener->OnBlockChanged(blockChange, localPlayerSet ? LOCAL_PLAYER_ID : SERVER_ID);
+            listener->OnBlockChanged(blockChange, playerId);
         }
     }
 

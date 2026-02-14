@@ -13,11 +13,11 @@ namespace Mc {
         NetworkClientWorldListener(Network::NetworkChannel *networkChannel) : m_networkChannel(networkChannel) {
         };
 
-        void OnBlockChanged(BlockChange blockChange, uint8_t playerId = LOCAL_PLAYER_ID) override;
+        void OnBlockChanged(BlockChange blockChange, std::optional<uint8_t> playerId ) override;
     };
 
-    inline void NetworkClientWorldListener::OnBlockChanged(BlockChange blockChange, const uint8_t playerId) {
-        if (playerId == LOCAL_PLAYER_ID) {
+    inline void NetworkClientWorldListener::OnBlockChanged(BlockChange blockChange, std::optional<uint8_t> playerId ) {
+        if (playerId != SERVER_ID) {
             m_networkChannel->SendPacket(blockChange);
         }
     }
